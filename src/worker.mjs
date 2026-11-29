@@ -132,36 +132,43 @@ export function parseVisibleTimetable(html,now=new Date()) {
     throw Error("Published MasjidBox page does not confirm today's date");
   if(!/Prayer times Masjid At-Towfiiq/i.test(text))
     throw Error("MasjidBox page does not identify At-Towfiiq");
-  const parseClock=(value,name)=>{
-    const match=/^(\d{1,2}):([0-5]\d)$/.exec(String(value||""));
-    if(!match)return null;
-    return parseTime(String(match[1]).padStart(2,"0")+":"+match[2],name);
+  // MasjidBox sometimes renders the hour and minute in separate HTML spans:
+  // "Fajr 6 30 Athan 6 15" rather than "Fajr 6:30 Athan 6:15".
+  const CLOCK="(\\d{1,2})(?::|\\s+)([0-5]\\d)";
+  const parseClock=(parts,name)=>{
+    if(!parts)return null;
+    return parseTime(String(parts[1]).padStart(2,"0")+":"+parts[2],name);
   };
   const prayers=[];
   const labels=[...NAMES,"Jumuah"];
   for(let i=0;i<NAMES.length;i++){
     const name=NAMES[i],label=new RegExp("\\b"+name+"\\b","i");
-    const begin=text.search(label);
-    if(begin<0)throw Error("Missing "+name+" on MasjidBox public page");
-    const after=text.slice(begin+name.length);
-    let stop=after.length;
-    for(const future of labels.slice(i+1)){
-      const found=after.search(new RegExp("\\b"+future+"\\b","i"));
-      if(found>=0)stop=Math.min(stop,found);
+    // Ignore earlier incidental prayer names in navigation/metadata; use the
+    // first entry with a readable published iqamah and preserve prayer order.
+    let jamaah=null,begins=null,foundAt=-1;
+    for(const match of text.matchAll(new RegExp("\\b"+name+"\\b","gi"))){
+      const after=text.slice(match.index+match[0].length);
+      let stop=Math.min(after.length,250);
+      for(const future of labels.slice(i+1)){
+        const found=after.search(new RegExp("\\b"+future+"\\b","i"));
+        if(found>=0)stop=Math.min(stop,found);
+      }
+      const section=after.slice(0,stop);
+      const main=section.match(new RegExp("^\\s*"+CLOCK+"(?=\\s|$)"));
+      const checked=parseClock(main,name);
+      if(!checked)continue;
+      const athan=section.match(new RegExp("\\bAthan\\s+"+CLOCK+"(?=\\s|$)","i"));
+      jamaah=checked;begins=parseClock(athan,name);foundAt=match.index;
+      break;
     }
-    const section=after.slice(0,stop);
-    const main=section.match(/^\s*(\d{1,2}:[0-5]\d)\b/);
-    // 'Athan' is a distinct source label, not a second iqamah.
-    const athan=section.match(/\bAthan\s+(\d{1,2}:[0-5]\d)\b/i);
-    const jamaah=parseClock(main?.[1],name);
-    if(!jamaah)throw Error("Missing valid published "+name+" iqamah");
-    prayers.push({name,begins:parseClock(athan?.[1],name),jamaah});
+    if(!jamaah)throw Error("Missing valid published "+name+" iqamah (including split hour/minute format)");
+    prayers.push({name,begins,jamaah});
   }
-  const friday=text.match(/\bJumuah\s+(\d{1,2}:[0-5]\d)\s+Iqamah\s+(\d{1,2}:[0-5]\d)\b/i);
+  const friday=text.match(new RegExp("\\bJumuah\\s+"+CLOCK+"\\s+Iqamah\\s+"+CLOCK+"(?=\\s|$)","i"));
   const next=prayers.find(p=>minutes(p.jamaah)>londonMinutes(now));
   return {date:today,displayDate:new Intl.DateTimeFormat("en-GB",{
     weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:ZONE
-  }).format(now),prayers,jumuah:parseClock(friday?.[2],"Jumuah"),
+  }).format(now),prayers,jumuah:parseClock(friday?[null,friday[3],friday[4]]:null,"Jumuah"),
     nextPrayer:next?{name:next.name,time:next.jamaah}:null,
     sourceUrl:SOURCE_URL,verified:false,sourceFormat:"published-page"};
 }
