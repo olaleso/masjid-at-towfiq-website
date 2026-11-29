@@ -34,7 +34,10 @@
    loading=true;
    try {
      const response=await fetch("/api/public/prayer-times",{cache:"no-store"});
-     if(!response.ok)throw Error("Upstream timetable unavailable");
+     if(!response.ok){
+       const body=await response.json().catch(()=>({}));
+       throw Error(typeof body.reason==="string"?body.reason:"Upstream timetable unavailable");
+     }
      const data=await response.json();
      if(!Array.isArray(data.prayers)||data.prayers.length!==5||!data.displayDate)throw Error("Invalid timetable");
      const prayers=NAMES.map(name=>data.prayers.find(p=>p.name===name)||{name,begins:null,jamaah:null});
@@ -42,7 +45,8 @@
      jumuah.textContent=data.jumuah||"—";
      displayDate.textContent=data.displayDate;
    }catch(err){
-     empty("Live times unavailable · View MasjidBox ↗");
+     empty("Timetable unavailable · Check official MasjidBox");
+     console.warn("At-Towfiq timetable:",err instanceof Error?err.message:String(err));
    }finally{loading=false;}
  }
  function setOpen(open,focus=true) {
