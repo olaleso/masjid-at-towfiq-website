@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {londonDate,decodeMasjidboxState,parseTime,buildPayload,parseMasjidboxHtml,parseVisibleTimetable} from "../src/worker.mjs";
 const make=(date,bad=false)=>({
   hijri:{gregorian:date},
@@ -83,4 +84,15 @@ test("reads only today's five published iqamah times from the named mosque page"
  assert.equal(result.nextPrayer.name,"Asr");
  assert.throws(()=>parseVisibleTimetable(page,new Date("2026-11-30T13:26:00Z")),/date/);
  assert.throws(()=>parseVisibleTimetable(page.replace("Maghrib 15:59","Maghrib —"),now),/Maghrib/);
+});
+
+test("public prayer diagnostics expose only safe upstream response facts",()=>{
+ const worker=readFileSync(new URL("../src/worker.mjs",import.meta.url),"utf8");
+ assert.match(worker,/\/api\/public\/prayer-times\/diagnostics/);
+ assert.match(worker,/hasReduxState:false/);
+ assert.match(worker,/hasTodayDate:false/);
+ assert.match(worker,/hasVisibleFajr:false/);
+ assert.match(worker,/hasHydrationState:false/);
+ assert.match(worker,/diagnosticsUrl:"\/api\/public\/prayer-times\/diagnostics"/);
+ assert.doesNotMatch(worker,/rawHtml:/);
 });
