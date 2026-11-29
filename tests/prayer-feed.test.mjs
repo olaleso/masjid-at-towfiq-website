@@ -96,3 +96,25 @@ test("public prayer diagnostics expose only safe upstream response facts",()=>{
  assert.match(worker,/diagnosticsUrl:"\/api\/public\/prayer-times\/diagnostics"/);
  assert.doesNotMatch(worker,/rawHtml:/);
 });
+
+test("reads labelled times with layout text and HTML datetime attributes",()=>{
+  const now=new Date("2026-11-29T13:00:00Z");
+  const body='<h1>Prayer times Masjid At-Towfiiq</h1><p>Sunday, November 29, 2026</p>'+
+    '<p>The prayer of Asr is in 01 Hours 05 Minutes</p>'+
+    '<section>Fajr <span>Iqamah</span> <time datetime="2026-11-29T06:30:00">6:30</time> Athan 6:15</section>'+
+    '<section>Shuruq 8:00</section>'+
+    '<section>Dhuhr congregation <b>12</b><b>35</b> Athan 12:03</section>'+
+    '<section>Asr congregational time <b>14:30</b> Athan 14:08</section>'+
+    '<section>Maghrib 15:59 Athan 15:59</section>'+
+    '<section>Isha <span>18</span><span>30</span> Athan 17:40</section>'+
+    '<div>Jumuah 13:35 Iqamah 14:00</div>';
+  const result=parseVisibleTimetable(body,now);
+  assert.deepEqual(result.prayers.map(x=>x.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
+  assert.equal(result.prayers[0].begins,"06:15");
+  assert.equal(result.jumuah,"14:00");
+});
+test("will not mistake Athan-only clock for Iqamah",()=>{
+  const now=new Date("2026-11-29T13:00:00Z");
+  const html="Prayer times Masjid At-Towfiiq Sunday, November 29, 2026 Fajr Athan 06:15 Shuruq 08:00 Dhuhr 12:35 Athan 12:03 Asr 14:30 Athan 14:08 Maghrib 15:59 Athan 15:59 Isha 18:30 Athan 17:40";
+  assert.throws(()=>parseVisibleTimetable(html,now),/Fajr iqamah/);
+});
