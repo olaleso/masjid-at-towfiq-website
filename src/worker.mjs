@@ -66,10 +66,49 @@ export function buildPayload(state,now=new Date()) {
     sourceUrl:SOURCE_URL,verified:feed.verified===true
   };
 }
+// MasjidBox does not provide a public API. Its page has used several variants
+// of the encoded Redux assignment; accept those formats without assuming that
+// a generic prayer calculator is equivalent to the mosque's own Jamaah times.
+export function extractMasjidboxState(html) {
+  const assign=html.match(/window\.REDUX_STATE\s*=\s*/);
+  if(!assign) throw Error("MasjidBox embedded timetable state unavailable");
+  const raw=html.slice(assign.index+assign[0].length).trimStart();
+  let value;
+  // Support encoded single/double quoted strings (including escaped quotes).
+  if(raw.startsWith("'")||raw.startsWith('"')){
+    const quote=raw[0];let escaped=false;let end=-1;
+    for(let i=1;i<raw.length;i++){
+      if(escaped){escaped=false;continue;}
+      if(raw[i]==="\\"){escaped=true;continue;}
+      if(raw[i]===quote){end=i;break;}
+    }
+    if(end<0)throw Error("MasjidBox state string not terminated");
+    const literal=raw.slice(1,end);
+    value=literal.replace(/\\(['"\\])/g,"$1");
+  }else if(raw.startsWith("{")){
+    // Embedded plain object/JSON is accepted only when it is valid JSON.
+    // Bracket matching also avoids capturing unrelated page scripts.
+    let depth=0,inString=false,escape=false,end=-1;
+    for(let i=0;i<raw.length;i++){
+      const ch=raw[i];
+      if(inString){
+        if(escape)escape=false;
+        else if(ch==="\\")escape=true;
+        else if(ch==='"')inString=false;
+      }else if(ch==='"')inString=true;
+      else if(ch==="{")depth++;
+      else if(ch==="}"&&!--depth){end=i+1;break;}
+    }
+    if(end<0)throw Error("MasjidBox JSON state incomplete");
+    value=raw.slice(0,end);
+  }else throw Error("Unsupported MasjidBox state serialization");
+  let decoded=value;
+  if(/%[0-9a-f]{2}|%u[0-9a-f]{4}/i.test(decoded))decoded=decodeMasjidboxState(decoded);
+  try{return JSON.parse(decoded);}
+  catch{throw Error("MasjidBox embedded state is not valid JSON");}
+}
 export function parseMasjidboxHtml(html,now=new Date()) {
-  const encoded=html.match(/window\.REDUX_STATE\s*=\s*'([^']+)'/)?.[1];
-  if(!encoded) throw Error("MasjidBox Redux state unavailable");
-  return buildPayload(JSON.parse(decodeMasjidboxState(encoded)),now);
+  return buildPayload(extractMasjidboxState(html),now);
 }
 function json(body,status=200,cache="no-store") {
   return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":cache,"X-Content-Type-Options":"nosniff"}});
@@ -212,7 +251,7 @@ export default {
         return json(parseMasjidboxHtml(html),200,"public, max-age=60, s-maxage=120");
       } catch(err) {
         console.error("At-Towfiiq prayer feed unavailable:",err instanceof Error?err.message:String(err));
-        return json({error:"Live prayer timetable temporarily unavailable",sourceUrl:SOURCE_URL},503);
+        return json({error:"Live prayer timetable temporarily unavailable",sourceUrl:SOURCE_URL,reason:err instanceof Error?err.message.slice(0,130):"Unknown feed issue"},503);
       }
     }
     return env.ASSETS.fetch(request);
