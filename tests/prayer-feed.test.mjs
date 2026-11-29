@@ -50,6 +50,26 @@ test("stale and missing data fail closed",()=>{
 });
 test("date remains correct in London in late October",()=>assert.equal(londonDate(new Date("2026-10-30T23:30:00Z")),"2026-10-30"));
 
+test("supports MasjidBox hour and minute split into separate HTML elements",()=>{
+ const now=new Date("2026-11-29T13:26:00Z");
+ const parts=[
+  "Sunday, November 29, 2026",
+  "Prayer times Masjid At-Towfiiq",
+  "24 Punch Street, Bolton, UK",
+  "Fajr <span>6</span><span>30</span> Athan <span>6</span><span>15</span>",
+  "Shuruq <span>8</span><span>00</span>",
+  "Dhuhr <span>12</span><span>35</span> Athan <span>12</span><span>03</span>",
+  "Asr <span>14</span><span>30</span> Athan <span>14</span><span>08</span>",
+  "Maghrib <span>15</span><span>59</span> Athan <span>15</span><span>59</span>",
+  "Isha <span>18</span><span>30</span> Athan <span>17</span><span>40</span>",
+  "Jumuah <span>13</span><span>35</span> Iqamah <span>14</span><span>00</span>"
+ ];
+ const p=parseVisibleTimetable("<html><body>"+parts.join(" ")+"</body></html>",now);
+ assert.deepEqual(p.prayers.map(x=>x.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
+ assert.deepEqual(p.prayers.map(x=>x.begins),["06:15","12:03","14:08","15:59","17:40"]);
+ assert.equal(p.jumuah,"14:00");
+ assert.throws(()=>parseVisibleTimetable(parts.join(" ").replace("Fajr <span>6</span><span>30</span>","Fajr —"),now),/Fajr/);
+});
 test("reads only today's five published iqamah times from the named mosque page",()=>{
  const now=new Date("2026-11-29T13:26:00Z");
  const page='<html><body>Sunday, November 29, 2026 Prayer times Masjid At-Towfiiq 24 Punch Street, Bolton, UK '+
