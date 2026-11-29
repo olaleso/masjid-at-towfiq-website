@@ -23,7 +23,7 @@ test("uses London date and next published iqamah",()=>{
   assert.equal(p.nextPrayer.name,"Dhuhr");
   assert.equal(p.prayers.find(x=>x.name==="Maghrib").begins,null);
   assert.equal(p.prayers.find(x=>x.name==="Maghrib").jamaah,null);
-  assert.equal(p.jumuah,"13:35");
+  assert.equal(p.jumuah,"13:00");
 });
 test("extracts actual encoded redux state from HTML",()=>{
   const encoded=encodeURIComponent(JSON.stringify(state([make("2026-10-30")])));
@@ -68,7 +68,7 @@ test("supports MasjidBox hour and minute split into separate HTML elements",()=>
  const p=parseVisibleTimetable("<html><body>"+parts.join(" ")+"</body></html>",now);
  assert.deepEqual(p.prayers.map(x=>x.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
  assert.deepEqual(p.prayers.map(x=>x.begins),["06:15","12:03","14:08","15:59","17:40"]);
- assert.equal(p.jumuah,"14:00");
+ assert.equal(p.jumuah,"13:00");
  assert.throws(()=>parseVisibleTimetable(parts.join(" ").replace("Fajr <span>6</span><span>30</span>","Fajr —"),now),/Fajr/);
 });
 test("reads only today's five published iqamah times from the named mosque page",()=>{
@@ -79,7 +79,7 @@ test("reads only today's five published iqamah times from the named mosque page"
  const result=parseVisibleTimetable(page,now);
  assert.deepEqual(result.prayers.map(p=>p.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
  assert.deepEqual(result.prayers.map(p=>p.begins),["06:15","12:03","14:08","15:59","17:40"]);
- assert.equal(result.jumuah,"14:00");
+ assert.equal(result.jumuah,"13:00");
  assert.equal(result.verified,false);
  assert.equal(result.nextPrayer.name,"Asr");
  assert.throws(()=>parseVisibleTimetable(page,new Date("2026-11-30T13:26:00Z")),/date/);
@@ -111,10 +111,23 @@ test("reads labelled times with layout text and HTML datetime attributes",()=>{
   const result=parseVisibleTimetable(body,now);
   assert.deepEqual(result.prayers.map(x=>x.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
   assert.equal(result.prayers[0].begins,"06:15");
-  assert.equal(result.jumuah,"14:00");
+  assert.equal(result.jumuah,"13:00");
 });
 test("will not mistake Athan-only clock for Iqamah",()=>{
   const now=new Date("2026-11-29T13:00:00Z");
   const html="Prayer times Masjid At-Towfiiq Sunday, November 29, 2026 Fajr Athan 06:15 Shuruq 08:00 Dhuhr 12:35 Athan 12:03 Asr 14:30 Athan 14:08 Maghrib 15:59 Athan 15:59 Isha 18:30 Athan 17:40";
   assert.throws(()=>parseVisibleTimetable(html,now),/Fajr iqamah/);
+});
+
+test("masjid-confirmed Jumuah time overrides ambiguous feed values in both parsers",()=>{
+ const p=buildPayload(state([make("2026-10-30")]),new Date("2026-10-30T12:00:00Z"));
+ assert.equal(p.jumuah,"13:00");
+ const html="Prayer times Masjid At-Towfiiq Sunday, November 29, 2026 "+
+  "Fajr 06:30 Athan 06:15 Shuruq 08:00 Dhuhr 12:35 Athan 12:03 "+
+  "Asr 14:30 Athan 14:08 Maghrib 15:59 Athan 15:59 Isha 18:30 Athan 17:40 "+
+  "Jumuah 13:35 Iqamah 14:00";
+ const v=parseVisibleTimetable(html,new Date("2026-11-29T13:00:00Z"));
+ assert.equal(v.jumuah,"13:00");
+ assert.equal(v.prayers.length,5);
+ assert.equal(v.prayers[0].jamaah,"06:30");
 });
