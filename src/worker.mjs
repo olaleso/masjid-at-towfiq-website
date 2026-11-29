@@ -303,26 +303,57 @@ export default {
         return json({error:"Video library temporarily unavailable"},503);
       }
     }
-    if(new URL(request.url).pathname==="/api/public/prayer-times") {
-      if(request.method!=="GET") return json({error:"Method not allowed"},405);
-      try {
-        const upstream=await fetch(SOURCE_URL,{headers:{Accept:"text/html,application/xhtml+xml"},signal:AbortSignal.timeout(10000)});
-        if(!upstream.ok) throw Error("MasjidBox HTTP "+upstream.status);
-        if(Number(upstream.headers.get("content-length")||0)>3_000_000) throw Error("Upstream page too large");
+    if(incoming.pathname==="/api/public/prayer-times"||
+       incoming.pathname==="/api/public/prayer-times/diagnostics") {
+      if(request.method!=="GET")return json({error:"Method not allowed"},405);
+      const diagnostics=incoming.pathname.endsWith("/diagnostics");
+      // Return only structural facts about the upstream response. Never send
+      // raw HTML, tokens, cookies, scripts or any arbitrary page contents.
+      const info={checkedAt:new Date().toISOString(),sourceUrl:SOURCE_URL,
+        upstreamStatus:null,contentType:null,htmlLength:0,
+        hasReduxState:false,hasVisibleFajr:false,hasVisibleIsha:false,
+        hasMasjidName:false,hasTodayDate:false,hasClockTime:false,
+        hasHydrationState:false,finalHost:null,parseStatus:"unavailable",reason:null};
+      try{
+        const upstream=await fetch(SOURCE_URL,{
+          headers:{Accept:"text/html,application/xhtml+xml", "Accept-Language":"en-GB,en;q=0.9"},
+          redirect:"follow",signal:AbortSignal.timeout(10000)
+        });
+        info.upstreamStatus=upstream.status;
+        info.contentType=(upstream.headers.get("content-type")||"").split(";")[0].slice(0,60);
+        info.finalHost=new URL(upstream.url).hostname;
+        if(!upstream.ok)throw Error("MasjidBox HTTP "+upstream.status);
+        if(info.contentType!=="text/html"&&info.contentType!=="application/xhtml+xml")
+          throw Error("MasjidBox returned a non-HTML response");
+        if(Number(upstream.headers.get("content-length")||0)>3_000_000)
+          throw Error("Upstream page too large");
         const html=await upstream.text();
-        if(html.length>3_000_000) throw Error("Upstream page too large");
+        if(html.length>3_000_000)throw Error("Upstream page too large");
+        info.htmlLength=html.length;
+        info.hasReduxState=/window\.REDUX_STATE\s*=/.test(html);
+        info.hasVisibleFajr=/\bFajr\b/i.test(html);
+        info.hasVisibleIsha=/\bIsha\b/i.test(html);
+        info.hasMasjidName=/Masjid At-Towfiiq/i.test(html);
+        info.hasTodayDate=html.includes(londonDate(new Date())) ||
+          html.includes(new Intl.DateTimeFormat("en-US",{
+            timeZone:ZONE,weekday:"long",month:"long",day:"numeric",year:"numeric"
+          }).format(new Date()));
+        info.hasClockTime=/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/.test(html);
+        info.hasHydrationState=/__NEXT_DATA__|__NUXT__|__next_f|__data\s*=|application\/ld\+json/i.test(html);
         let payload;
-        try{payload=parseMasjidboxHtml(html);}
+        try{payload=parseMasjidboxHtml(html);info.parseStatus="embedded-state";}
         catch(stateError){
-          // The upstream's HTML-visible prayer times can remain available
-          // after the undocumented Redux layout changes.
-          try{payload=parseVisibleTimetable(html);}
+          try{payload=parseVisibleTimetable(html);info.parseStatus="published-html";}
           catch(visibleError){throw Error("Redux: "+stateError.message+"; published page: "+visibleError.message);}
         }
+        if(diagnostics)return json({...info,prayersFound:payload.prayers.filter(p=>p.jamaah).length},200,"no-store");
         return json(payload,200,"public, max-age=30, s-maxage=60");
-      } catch(err) {
-        console.error("At-Towfiiq prayer feed unavailable:",err instanceof Error?err.message:String(err));
-        return json({error:"Live prayer timetable temporarily unavailable",sourceUrl:SOURCE_URL,reason:err instanceof Error?err.message.slice(0,130):"Unknown feed issue"},503);
+      }catch(err){
+        info.reason=err instanceof Error?err.message.slice(0,220):"Unknown feed issue";
+        console.error("At-Towfiiq prayer feed unavailable:",info.reason);
+        if(diagnostics)return json(info,200,"no-store");
+        return json({error:"Live prayer timetable temporarily unavailable",sourceUrl:SOURCE_URL,
+          reason:info.reason,diagnosticsUrl:"/api/public/prayer-times/diagnostics"},503);
       }
     }
     return env.ASSETS.fetch(request);
