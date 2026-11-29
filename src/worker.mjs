@@ -110,6 +110,62 @@ export function extractMasjidboxState(html) {
 export function parseMasjidboxHtml(html,now=new Date()) {
   return buildPayload(extractMasjidboxState(html),now);
 }
+// Safe last-resort reader for the mosque's own publicly displayed HTML.
+// Use only when the page explicitly states today's date, and when every
+// prayer section has its own valid congregation time. Never calculate times.
+export function parseVisibleTimetable(html,now=new Date()) {
+  const text=String(html)
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ")
+    .replace(/<[^>]+>/g," ")
+    .replace(/&nbsp;|&#160;/gi," ")
+    .replace(/&amp;/gi,"&")
+    .replace(/&(?:#39|apos);/gi,"'")
+    .replace(/\s+/g," ").trim();
+  const today=londonDate(now);
+  const longDate=new Intl.DateTimeFormat("en-US",{
+    timeZone:ZONE,weekday:"long",month:"long",day:"numeric",year:"numeric"
+  }).format(now);
+  // MasjidBox's public display includes an English Gregorian date.
+  // A cached page belonging to a different day MUST NOT be used.
+  if(!text.toLowerCase().includes(longDate.toLowerCase())&&!text.includes(today))
+    throw Error("Published MasjidBox page does not confirm today's date");
+  if(!/Prayer times Masjid At-Towfiiq/i.test(text))
+    throw Error("MasjidBox page does not identify At-Towfiiq");
+  const parseClock=(value,name)=>{
+    const match=/^(\d{1,2}):([0-5]\d)$/.exec(String(value||""));
+    if(!match)return null;
+    return parseTime(String(match[1]).padStart(2,"0")+":"+match[2],name);
+  };
+  const prayers=[];
+  const labels=[...NAMES,"Jumuah"];
+  for(let i=0;i<NAMES.length;i++){
+    const name=NAMES[i],label=new RegExp("\\b"+name+"\\b","i");
+    const begin=text.search(label);
+    if(begin<0)throw Error("Missing "+name+" on MasjidBox public page");
+    const after=text.slice(begin+name.length);
+    let stop=after.length;
+    for(const future of labels.slice(i+1)){
+      const found=after.search(new RegExp("\\b"+future+"\\b","i"));
+      if(found>=0)stop=Math.min(stop,found);
+    }
+    const section=after.slice(0,stop);
+    const main=section.match(/^\s*(\d{1,2}:[0-5]\d)\b/);
+    // 'Athan' is a distinct source label, not a second iqamah.
+    const athan=section.match(/\bAthan\s+(\d{1,2}:[0-5]\d)\b/i);
+    const jamaah=parseClock(main?.[1],name);
+    if(!jamaah)throw Error("Missing valid published "+name+" iqamah");
+    prayers.push({name,begins:parseClock(athan?.[1],name),jamaah});
+  }
+  const friday=text.match(/\bJumuah\s+(\d{1,2}:[0-5]\d)\s+Iqamah\s+(\d{1,2}:[0-5]\d)\b/i);
+  const next=prayers.find(p=>minutes(p.jamaah)>londonMinutes(now));
+  return {date:today,displayDate:new Intl.DateTimeFormat("en-GB",{
+    weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:ZONE
+  }).format(now),prayers,jumuah:parseClock(friday?.[2],"Jumuah"),
+    nextPrayer:next?{name:next.name,time:next.jamaah}:null,
+    sourceUrl:SOURCE_URL,verified:false,sourceFormat:"published-page"};
+}
+
 function json(body,status=200,cache="no-store") {
   return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":cache,"X-Content-Type-Options":"nosniff"}});
 }
@@ -248,7 +304,15 @@ export default {
         if(Number(upstream.headers.get("content-length")||0)>3_000_000) throw Error("Upstream page too large");
         const html=await upstream.text();
         if(html.length>3_000_000) throw Error("Upstream page too large");
-        return json(parseMasjidboxHtml(html),200,"public, max-age=60, s-maxage=120");
+        let payload;
+        try{payload=parseMasjidboxHtml(html);}
+        catch(stateError){
+          // The upstream's HTML-visible prayer times can remain available
+          // after the undocumented Redux layout changes.
+          try{payload=parseVisibleTimetable(html);}
+          catch(visibleError){throw Error("Redux: "+stateError.message+"; published page: "+visibleError.message);}
+        }
+        return json(payload,200,"public, max-age=30, s-maxage=60");
       } catch(err) {
         console.error("At-Towfiiq prayer feed unavailable:",err instanceof Error?err.message:String(err));
         return json({error:"Live prayer timetable temporarily unavailable",sourceUrl:SOURCE_URL,reason:err instanceof Error?err.message.slice(0,130):"Unknown feed issue"},503);
