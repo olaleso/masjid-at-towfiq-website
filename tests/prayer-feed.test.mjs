@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {londonDate,decodeMasjidboxState,parseTime,buildPayload,parseMasjidboxHtml} from "../src/worker.mjs";
+import {londonDate,decodeMasjidboxState,parseTime,buildPayload,parseMasjidboxHtml,parseVisibleTimetable} from "../src/worker.mjs";
 const make=(date,bad=false)=>({
   hijri:{gregorian:date},
   fajr:date+"T05:12:00",dhuhr:date+"T12:01:00",asr:date+"T14:59:00",
@@ -49,3 +49,18 @@ test("stale and missing data fail closed",()=>{
   assert.throws(()=>buildPayload(stale,new Date("2026-10-30T12:00:00Z")));
 });
 test("date remains correct in London in late October",()=>assert.equal(londonDate(new Date("2026-10-30T23:30:00Z")),"2026-10-30"));
+
+test("reads only today's five published iqamah times from the named mosque page",()=>{
+ const now=new Date("2026-11-29T13:26:00Z");
+ const page='<html><body>Sunday, November 29, 2026 Prayer times Masjid At-Towfiiq 24 Punch Street, Bolton, UK '+
+  'Fajr 6:30 Athan 6:15 Shuruq 8:00 Dhuhr 12:35 Athan 12:03 '+
+  'Asr 14:30 Athan 14:08 Maghrib 15:59 Athan 15:59 Isha 18:30 Athan 17:40 Jumuah 13:35 Iqamah 14:00</body></html>';
+ const result=parseVisibleTimetable(page,now);
+ assert.deepEqual(result.prayers.map(p=>p.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
+ assert.deepEqual(result.prayers.map(p=>p.begins),["06:15","12:03","14:08","15:59","17:40"]);
+ assert.equal(result.jumuah,"14:00");
+ assert.equal(result.verified,false);
+ assert.equal(result.nextPrayer.name,"Asr");
+ assert.throws(()=>parseVisibleTimetable(page,new Date("2026-11-30T13:26:00Z")),/date/);
+ assert.throws(()=>parseVisibleTimetable(page.replace("Maghrib 15:59","Maghrib —"),now),/Maghrib/);
+});
