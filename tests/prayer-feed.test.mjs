@@ -29,6 +29,19 @@ test("extracts actual encoded redux state from HTML",()=>{
   const p=parseMasjidboxHtml("<script>window.REDUX_STATE = '"+encoded+"';</script>",new Date("2026-10-30T12:00:00Z"));
   assert.equal(p.prayers[0].jamaah,"05:35");
 });
+test("supports double-quoted encoded Redux payloads and plain JSON state",()=>{
+ const now=new Date("2026-10-30T12:00:00Z");
+ const payload=JSON.stringify(state([make("2026-10-30")]));
+ const encoded=encodeURIComponent(payload);
+ const doubleQuoted="<script>window.REDUX_STATE = \""+encoded+"\";</script>";
+ const plain="<script>window.REDUX_STATE = "+payload+";</script>";
+ assert.equal(parseMasjidboxHtml(doubleQuoted,now).prayers[0].jamaah,"05:35");
+ assert.equal(parseMasjidboxHtml(plain,now).prayers[0].jamaah,"05:35");
+});
+test("unsupported embedded state does not fabricate times",()=>{
+ assert.throws(()=>parseMasjidboxHtml("<script>window.REDUX_STATE = null;</script>"),/Unsupported/);
+ assert.throws(()=>parseMasjidboxHtml("<html>nothing here</html>"),/unavailable/);
+});
 test("stale and missing data fail closed",()=>{
   assert.throws(()=>buildPayload(state([make("2026-10-29")]),new Date("2026-10-30T12:00:00Z")));
   const stale=state([make("2026-10-30")]);
