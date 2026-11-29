@@ -2,6 +2,9 @@
 const SOURCE_URL = "https://masjidbox.com/prayer-times/masjid-at-towfiiq";
 const ZONE="Europe/London";
 const NAMES=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
+// Masjid administration confirmed its Jumu’ah time is 13:00 UK local time.
+// This takes precedence over ambiguous MasjidBox page values (e.g. 14:00).
+export const MASJID_JUMUAH_IQAMAH="13:00";
 const HOURS={Fajr:[0,12],Dhuhr:[10,16],Asr:[11,20],Maghrib:[14,23],Isha:[15,23],Jumuah:[10,17]};
 export function londonDate(date) {
   const parts=new Intl.DateTimeFormat("en-GB",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:ZONE}).formatToParts(date);
@@ -61,7 +64,7 @@ export function buildPayload(state,now=new Date()) {
   return {
     date:today,
     displayDate:new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:ZONE}).format(now),
-    prayers,jumuah:friday?parseTime(friday.iqamah?.jumuah||friday.jumuah,"Jumuah"):null,
+    prayers,jumuah:MASJID_JUMUAH_IQAMAH,
     nextPrayer:next?{name:next.name,time:next.jamaah}:null,
     sourceUrl:SOURCE_URL,verified:feed.verified===true
   };
@@ -190,7 +193,7 @@ export function parseVisibleTimetable(html,now=new Date()) {
   const next=prayers.find(p=>minutes(p.jamaah)>londonMinutes(now));
   return {date:today,displayDate:new Intl.DateTimeFormat("en-GB",{
     weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:ZONE
-  }).format(now),prayers,jumuah,
+  }).format(now),prayers,jumuah:MASJID_JUMUAH_IQAMAH,
     nextPrayer:next?{name:next.name,time:next.jamaah}:null,
     sourceUrl:SOURCE_URL,verified:false,sourceFormat:"published-page"};
 }
