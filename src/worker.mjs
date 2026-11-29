@@ -330,16 +330,16 @@ export default {
         const html=await upstream.text();
         if(html.length>3_000_000)throw Error("Upstream page too large");
         info.htmlLength=html.length;
-        info.hasReduxState=/window\\.REDUX_STATE\\s*=/.test(html);
-        info.hasVisibleFajr=/\\bFajr\\b/i.test(html);
-        info.hasVisibleIsha=/\\bIsha\\b/i.test(html);
+        info.hasReduxState=/window\.REDUX_STATE\s*=/.test(html);
+        info.hasVisibleFajr=/\bFajr\b/i.test(html);
+        info.hasVisibleIsha=/\bIsha\b/i.test(html);
         info.hasMasjidName=/Masjid At-Towfiiq/i.test(html);
         info.hasTodayDate=html.includes(londonDate(new Date())) ||
           html.includes(new Intl.DateTimeFormat("en-US",{
             timeZone:ZONE,weekday:"long",month:"long",day:"numeric",year:"numeric"
           }).format(new Date()));
-        info.hasClockTime=/\\b(?:[01]?\\d|2[0-3]):[0-5]\\d\\b/.test(html);
-        info.hasHydrationState=/__NEXT_DATA__|__NUXT__|__next_f|__data\\s*=|application\\/ld\\+json/i.test(html);
+        info.hasClockTime=/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/.test(html);
+        info.hasHydrationState=/__NEXT_DATA__|__NUXT__|__next_f|__data\s*=|application\/ld\+json/i.test(html);
         let payload;
         try{payload=parseMasjidboxHtml(html);info.parseStatus="embedded-state";}
         catch(stateError){
