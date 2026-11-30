@@ -83,7 +83,7 @@ The previous non-functional donation preview has been replaced by a factual proj
 
 A dedicated public Madrasah At-Towfiq website now lives at `https://attowfiqmasjid.org/madrasah/` (static assets under `public/madrasah/`). The masjid's desktop, mobile and footer "Madrasah" links go directly to it rather than opening the old placeholder dialog. Cloudflare automatically serves a nested `index.html` at the trailing-slash URL; no new DNS or Worker is needed.
 
-This public site uses the **authentic Madrasah logo** from the existing `olaleso/madrasah-at-towfiq-portal` repository, and lists the same confirmed current venue, telephone and contact email as the masjid: **24 Punch Street, Bolton BL3 5BJ · 01204 775864 · info@attowfiiqmasjid.org**. The new Temperance Street masjid project is not presented as an active Madrasah location.
+This public site uses the **authentic Madrasah logo** from the existing `olaleso/madrasah-at-towfiq-portal` repository, and lists the same confirmed current venue, telephone and contact email as the masjid: **24 Punch Street, Bolton BL3 5BJ · 07908 009580 · attowfiiqmasjid@hotmail.com**. The new Temperance Street masjid project is not presented as an active Madrasah location.
 
 The site describes Qaaidah and Arabic foundations, Qur'an/Hifdh/Murāja'ah, Islamic Studies, admissions enquiries, homework and family communications, and links staff and parents to the **existing secure portal** at `https://portal.attowfiqmasjid.org/`. No pupil information is stored or collected by the public site. Its admissions button is explicitly an **email enquiry**, not a public admissions submission; the authenticated admissions form remains staff-only. Class hours, fees and age ranges are deliberately omitted until the school confirms them.
 
