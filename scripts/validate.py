@@ -39,6 +39,19 @@ class PageParser(HTMLParser):
 page = PageParser()
 page.feed((SITE / "index.html").read_text(encoding="utf-8"))
 problems = []
+# Public contact details must stay consistent across the masjid, madrasah
+# and admission enquiry pages (including structured data and call links).
+CONTACT_EMAIL = "attowfiiqmasjid@hotmail.com"
+CONTACT_PHONE = "07908 009580"
+CONTACT_TEL = "tel:+447908009580"
+for contact_page in ["index.html", "contact/index.html", "madrasah/index.html", "madrasah/apply/index.html"]:
+    page_text = (SITE / contact_page).read_text(encoding="utf-8")
+    if CONTACT_TEL not in page_text or CONTACT_PHONE not in page_text:
+        problems.append("Outdated or missing telephone on " + contact_page)
+    if CONTACT_EMAIL not in page_text:
+        problems.append("Missing current masjid email on " + contact_page)
+    if "info@attowfiiqmasjid.org" in page_text or "01204 775864" in page_text or "tel:+441204775864" in page_text:
+        problems.append("Legacy contact information remains on " + contact_page)
 for ref in page.id_refs:
     if ref and ref not in page.ids:
         problems.append(f"Broken hash link #{ref}")
