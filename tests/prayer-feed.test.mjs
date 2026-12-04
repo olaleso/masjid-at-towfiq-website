@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {londonDate,decodeMasjidboxState,parseTime,buildPayload,parseMasjidboxHtml,parseVisibleTimetable} from "../src/worker.mjs";
+import {londonDate,decodeMasjidboxState,parseTime,buildPayload,parseMasjidboxHtml,parseVisibleTimetable,isLondonFriday,dhuhrIqamah} from "../src/worker.mjs";
 const make=(date,bad=false)=>({
   hijri:{gregorian:date},
   fajr:date+"T05:12:00",dhuhr:date+"T12:01:00",asr:date+"T14:59:00",
@@ -157,4 +157,34 @@ test("Friday Dhuhr replacement applies only on actual Fridays",()=>{
   "Fajr 6:40 Athan 6:22 Shuruq 8:07 Jumuah 14:00 Athan 13:35 "+
   "Asr 14:30 Athan 14:05 Maghrib 15:55 Athan 15:55 Isha 18:30 Athan 17:36";
  assert.throws(()=>parseVisibleTimetable(html,now),/Dhuhr iqamah/);
+});
+
+test("masjid-confirmed Dhuhr is 12:45 on other days, 13:00 Friday only",()=>{
+ for(const day of ["2026-12-03","2026-12-05","2026-12-06","2026-12-07","2026-12-08","2026-12-09","2026-12-10"]){
+  const at=new Date(day+"T12:00:00Z");
+  assert.equal(isLondonFriday(at),false);
+  assert.equal(dhuhrIqamah(at),"12:45");
+  const payload=buildPayload(state([make(day)]),at);
+  assert.equal(payload.prayers.find(p=>p.name==="Dhuhr").jamaah,"12:45");
+  assert.equal(payload.jumuah,"13:00");
+ }
+ const friday=new Date("2026-12-04T12:00:00Z");
+ assert.equal(isLondonFriday(friday),true);
+ assert.equal(dhuhrIqamah(friday),"13:00");
+ assert.equal(buildPayload(state([make("2026-12-04")]),friday).prayers[1].jamaah,"13:00");
+});
+test("non-Friday HTML reader never switches Dhuhr to 13:00",()=>{
+ const now=new Date("2026-12-05T12:00:00Z");
+ const page='Saturday, December 5, 2026 Prayer times Masjid At-Towfiiq '+
+  'Fajr 06:40 Athan 06:22 Shuruq 08:07 Dhuhr 13:00 Athan 12:03 '+
+  'Asr 14:30 Athan 14:05 Maghrib 15:55 Athan 15:55 Isha 18:30 Athan 17:36';
+ const result=parseVisibleTimetable(page,now);
+ assert.equal(result.prayers[1].name,"Dhuhr");
+ assert.equal(result.prayers[1].jamaah,"12:45");
+ assert.equal(result.prayers[1].begins,"12:03");
+ assert.equal(result.jumuah,"13:00");
+});
+test("London calendar boundary determines Friday exception",()=>{
+ assert.equal(dhuhrIqamah(new Date("2026-07-02T23:15:00Z")),"13:00","Friday in BST");
+ assert.equal(dhuhrIqamah(new Date("2026-07-03T23:15:00Z")),"12:45","Saturday in BST");
 });
