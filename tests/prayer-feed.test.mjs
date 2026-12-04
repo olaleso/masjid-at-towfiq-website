@@ -66,7 +66,7 @@ test("supports MasjidBox hour and minute split into separate HTML elements",()=>
   "Jumuah <span>13</span><span>35</span> Iqamah <span>14</span><span>00</span>"
  ];
  const p=parseVisibleTimetable("<html><body>"+parts.join(" ")+"</body></html>",now);
- assert.deepEqual(p.prayers.map(x=>x.jamaah),["06:30","12:45","14:30","15:59","18:30"]);
+ assert.deepEqual(p.prayers.map(x=>x.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
  assert.deepEqual(p.prayers.map(x=>x.begins),["06:15","12:03","14:08","15:59","17:40"]);
  assert.equal(p.jumuah,"13:00");
  assert.throws(()=>parseVisibleTimetable(parts.join(" ").replace("Fajr <span>6</span><span>30</span>","Fajr —"),now),/Fajr/);
@@ -77,7 +77,7 @@ test("reads only today's five published iqamah times from the named mosque page"
   'Fajr 6:30 Athan 6:15 Shuruq 8:00 Dhuhr 12:35 Athan 12:03 '+
   'Asr 14:30 Athan 14:08 Maghrib 15:59 Athan 15:59 Isha 18:30 Athan 17:40 Jumuah 13:35 Iqamah 14:00</body></html>';
  const result=parseVisibleTimetable(page,now);
- assert.deepEqual(result.prayers.map(p=>p.jamaah),["06:30","12:45","14:30","15:59","18:30"]);
+ assert.deepEqual(result.prayers.map(p=>p.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
  assert.deepEqual(result.prayers.map(p=>p.begins),["06:15","12:03","14:08","15:59","17:40"]);
  assert.equal(result.jumuah,"13:00");
  assert.equal(result.verified,false);
@@ -109,7 +109,7 @@ test("reads labelled times with layout text and HTML datetime attributes",()=>{
     '<section>Isha <span>18</span><span>30</span> Athan 17:40</section>'+
     '<div>Jumuah 13:35 Iqamah 14:00</div>';
   const result=parseVisibleTimetable(body,now);
-  assert.deepEqual(result.prayers.map(x=>x.jamaah),["06:30","12:45","14:30","15:59","18:30"]);
+  assert.deepEqual(result.prayers.map(x=>x.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
   assert.equal(result.prayers[0].begins,"06:15");
   assert.equal(result.jumuah,"13:00");
 });
@@ -159,32 +159,49 @@ test("Friday Dhuhr replacement applies only on actual Fridays",()=>{
  assert.throws(()=>parseVisibleTimetable(html,now),/Dhuhr iqamah/);
 });
 
-test("masjid-confirmed Dhuhr is 12:45 on other days, 13:00 Friday only",()=>{
- for(const day of ["2026-12-03","2026-12-05","2026-12-06","2026-12-07","2026-12-08","2026-12-09","2026-12-10"]){
+
+test("Dhuhr takes its live MasjidBox iqamah on every non-Friday day",()=>{
+ const days=["2026-12-03","2026-12-05","2026-12-06","2026-12-07","2026-12-08","2026-12-09","2026-12-10"];
+ for(const [n,day] of days.entries()){
   const at=new Date(day+"T12:00:00Z");
+  const source=n%2===0?"12:35":"12:50";
   assert.equal(isLondonFriday(at),false);
-  assert.equal(dhuhrIqamah(at),"12:45");
-  const payload=buildPayload(state([make(day)]),at);
-  assert.equal(payload.prayers.find(p=>p.name==="Dhuhr").jamaah,"12:45");
+  assert.equal(dhuhrIqamah(at,source),source);
+  const entry=make(day);
+  entry.iqamah.dhuhr=day+"T"+source+":00";
+  const payload=buildPayload(state([entry]),at);
+  assert.equal(payload.prayers.find(p=>p.name==="Dhuhr").jamaah,source);
   assert.equal(payload.jumuah,"13:00");
  }
  const friday=new Date("2026-12-04T12:00:00Z");
  assert.equal(isLondonFriday(friday),true);
- assert.equal(dhuhrIqamah(friday),"13:00");
+ assert.equal(dhuhrIqamah(friday,"12:35"),"13:00");
  assert.equal(buildPayload(state([make("2026-12-04")]),friday).prayers[1].jamaah,"13:00");
 });
-test("non-Friday HTML reader never switches Dhuhr to 13:00",()=>{
+test("Saturday HTML reader uses published Dhuhr, not a fixed mosque-wide time",()=>{
  const now=new Date("2026-12-05T12:00:00Z");
- const page='Saturday, December 5, 2026 Prayer times Masjid At-Towfiiq '+
-  'Fajr 06:40 Athan 06:22 Shuruq 08:07 Dhuhr 13:00 Athan 12:03 '+
+ const base='Saturday, December 5, 2026 Prayer times Masjid At-Towfiiq '+
+  'Fajr 06:40 Athan 06:22 Shuruq 08:07 Dhuhr %TIME% Athan 12:03 '+
   'Asr 14:30 Athan 14:05 Maghrib 15:55 Athan 15:55 Isha 18:30 Athan 17:36';
- const result=parseVisibleTimetable(page,now);
- assert.equal(result.prayers[1].name,"Dhuhr");
- assert.equal(result.prayers[1].jamaah,"12:45");
- assert.equal(result.prayers[1].begins,"12:03");
- assert.equal(result.jumuah,"13:00");
+ for(const published of ["12:35","12:45","13:00"]){
+  const result=parseVisibleTimetable(base.replace("%TIME%",published),now);
+  assert.equal(result.prayers[1].name,"Dhuhr");
+  assert.equal(result.prayers[1].jamaah,published);
+  assert.equal(result.prayers[1].begins,"12:03");
+  assert.equal(result.jumuah,"13:00");
+ }
 });
-test("London calendar boundary determines Friday exception",()=>{
- assert.equal(dhuhrIqamah(new Date("2026-07-02T23:15:00Z")),"13:00","Friday in BST");
- assert.equal(dhuhrIqamah(new Date("2026-07-03T23:15:00Z")),"12:45","Saturday in BST");
+test("non-Friday missing published Dhuhr does not fabricate a fallback",()=>{
+ const day="2026-12-05",now=new Date(day+"T12:00:00Z");
+ const entry=make(day);delete entry.iqamah.dhuhr;
+ assert.equal(buildPayload(state([entry]),now).prayers[1].jamaah,null);
+ assert.equal(dhuhrIqamah(now,null),null);
+ const html='Saturday, December 5, 2026 Prayer times Masjid At-Towfiiq '+
+  'Fajr 06:40 Athan 06:22 Shuruq 08:07 Dhuhr Athan 12:03 '+
+  'Asr 14:30 Athan 14:05 Maghrib 15:55 Athan 15:55 Isha 18:30 Athan 17:36';
+ assert.throws(()=>parseVisibleTimetable(html,now),/Dhuhr iqamah/);
+});
+test("London timezone determines the Friday exception even across BST midnight",()=>{
+ assert.equal(dhuhrIqamah(new Date("2026-07-02T23:15:00Z"),"12:38"),"13:00","Friday in BST");
+ assert.equal(dhuhrIqamah(new Date("2026-07-03T23:15:00Z"),"12:41"),"12:41","Saturday in BST");
 });

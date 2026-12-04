@@ -5,12 +5,14 @@ const NAMES=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
 // Masjid administration confirmed its Jumu’ah time is 13:00 UK local time.
 // This takes precedence over ambiguous MasjidBox page values (e.g. 14:00).
 export const MASJID_JUMUAH_IQAMAH="13:00";
-// Confirmed by masjid administration: weekday Dhuhr is 12:45, Friday Jumu’ah 13:00.
-export const MASJID_WEEKDAY_DHUHR_IQAMAH="12:45";
 export function isLondonFriday(date){
  return new Intl.DateTimeFormat("en-GB",{weekday:"long",timeZone:ZONE}).format(date)==="Friday";
 }
-export function dhuhrIqamah(date){return isLondonFriday(date)?MASJID_JUMUAH_IQAMAH:MASJID_WEEKDAY_DHUHR_IQAMAH;}
+// On ordinary days use today’s published MasjidBox Dhuhr, never a hard-coded time.
+// On Fridays the masjid-confirmed Jumu’ah replaces the Dhuhr congregation.
+export function dhuhrIqamah(date,publishedIqamah=null){
+ return isLondonFriday(date)?MASJID_JUMUAH_IQAMAH:publishedIqamah;
+}
 const HOURS={Fajr:[0,12],Dhuhr:[10,16],Asr:[11,20],Maghrib:[14,23],Isha:[15,23],Jumuah:[10,17]};
 export function londonDate(date) {
   const parts=new Intl.DateTimeFormat("en-GB",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:ZONE}).formatToParts(date);
@@ -54,7 +56,8 @@ export function buildPayload(state,now=new Date()) {
   if(!current) throw Error("No timetable for today's London date");
   const prayers=NAMES.map(name=>{
     const key=name.toLowerCase();
-    return {name,begins:parseTime(current[key],name),jamaah:name==="Dhuhr"?dhuhrIqamah(now):parseTime(current.iqamah?.[key],name)};
+    const published=parseTime(current.iqamah?.[key],name);
+    return {name,begins:parseTime(current[key],name),jamaah:name==="Dhuhr"?dhuhrIqamah(now,published):published};
   });
   if(!prayers.some(p=>p.begins||p.jamaah)) throw Error("No usable prayer time values");
   let next=prayers.find(p=>p.jamaah&&minutes(p.jamaah)>londonMinutes(now));
@@ -186,7 +189,8 @@ export function parseVisibleTimetable(html,now=new Date()) {
       // not MasjidBox's conflicting 14:00 entry. Treat this as the Dhuhr
       // position in the five-prayer banner; do not invent an Athan time.
       const fridayDhuhr=fridayJumuahRow&&name==="Dhuhr";
-      const jamaah=name==="Dhuhr"?dhuhrIqamah(now):time(main,name);
+      const published=time(main,name);
+      const jamaah=name==="Dhuhr"?dhuhrIqamah(now,published):published;
       const followingAthan=athanPosition>=0?section.slice(athanPosition):"";
       const athanParts=[...followingAthan.matchAll(clock)].find(parts=>time(parts,fridayDhuhr?"Jumuah":name));
       let begins=time(athanParts,fridayDhuhr?"Jumuah":name);
