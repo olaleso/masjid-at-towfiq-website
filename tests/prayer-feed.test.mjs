@@ -131,3 +131,30 @@ test("masjid-confirmed Jumuah time overrides ambiguous feed values in both parse
  assert.equal(v.prayers.length,5);
  assert.equal(v.prayers[0].jamaah,"06:30");
 });
+
+test("Friday MasjidBox page replaces Dhuhr with Jumuah without blanking daily banner",()=>{
+ const now=new Date("2026-12-04T21:39:00Z");
+ // Reproduces the published Friday 4 Dec layout: no Dhuhr row.
+ const html="<h1>Friday, December 4, 2026</h1><h2>Prayer times Masjid At-Towfiiq</h2>"+
+  "<p>24 Punch Street, Bolton, UK</p><div>The prayer of Fajr is in 08 Hours 46 Minutes</div>"+
+  "<section>Fajr <span>6:40</span> Athan 6:22</section>"+
+  "<section>Shuruq 8:07</section>"+
+  "<section>Jumuah <b>14:00</b> Athan 13:35</section>"+
+  "<section>Asr 14:30 Athan 14:05</section>"+
+  "<section>Maghrib 15:55 Athan 15:55</section>"+
+  "<section>Isha 18:30 Athan 17:36</section>"+
+  "<footer>Jumuah 13:35 Iqamah 14:00</footer>";
+ const result=parseVisibleTimetable(html,now);
+ assert.deepEqual(result.prayers.map(p=>p.name),["Fajr","Dhuhr","Asr","Maghrib","Isha"]);
+ assert.deepEqual(result.prayers.map(p=>p.jamaah),["06:40","13:00","14:30","15:55","18:30"]);
+ assert.equal(result.prayers[1].begins,null,"Do not show published 13:35 Athan later than confirmed 13:00 congregation");
+ assert.equal(result.jumuah,"13:00");
+ assert.equal(result.nextPrayer,null);
+});
+test("Friday Dhuhr replacement applies only on actual Fridays",()=>{
+ const now=new Date("2026-12-05T12:00:00Z");
+ const html="Saturday, December 5, 2026 Prayer times Masjid At-Towfiiq "+
+  "Fajr 6:40 Athan 6:22 Shuruq 8:07 Jumuah 14:00 Athan 13:35 "+
+  "Asr 14:30 Athan 14:05 Maghrib 15:55 Athan 15:55 Isha 18:30 Athan 17:36";
+ assert.throws(()=>parseVisibleTimetable(html,now),/Dhuhr iqamah/);
+});

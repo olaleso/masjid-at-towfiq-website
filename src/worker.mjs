@@ -149,10 +149,16 @@ export function parseVisibleTimetable(html,now=new Date()) {
   };
   const prayers=[];
   let cursor=0;
-  const labels=[...NAMES,"Jumuah"];
+  // On Fridays MasjidBox replaces the weekday Dhuhr row with Jumuah
+  // (Fajr, Shuruq, Jumuah, Asr, Maghrib, Isha). Do not reject the entire
+  // timetable because the ordinary Dhuhr label is absent.
+  const isFriday=new Date(today+"T12:00:00Z").getUTCDay()===5;
+  const fridayJumuahRow=isFriday&&!/\\bDhuhr\\b/i.test(content);
+  const publishedNames=fridayJumuahRow?["Fajr","Jumuah","Asr","Maghrib","Isha"]:NAMES;
+  const labels=[...publishedNames, ...(fridayJumuahRow?[]:["Jumuah"])];
   for(let i=0;i<NAMES.length;i++){
-    const name=NAMES[i];
-    const pattern=new RegExp("\\b"+name+"\\b","gi");
+    const name=NAMES[i],publishedName=publishedNames[i];
+    const pattern=new RegExp("\\b"+publishedName+"\\b","gi");
     pattern.lastIndex=cursor;
     let selected=null,position=-1;
     for(const match of content.matchAll(pattern)){
@@ -170,12 +176,16 @@ export function parseVisibleTimetable(html,now=new Date()) {
       // Do not treat an Athan-only clock as an Iqamah.
       const main=[...beforeAthan.matchAll(clock)].find(parts=>time(parts,name));
       if(!main)continue;
-      const jamaah=time(main,name);
-      // A visible Iqamah label may occur between the prayer name and
-      // the time, but should never be required by the page layout.
+      // For Friday, use the mosque-confirmed Jumuah congregation time,
+      // not MasjidBox's conflicting 14:00 entry. Treat this as the Dhuhr
+      // position in the five-prayer banner; do not invent an Athan time.
+      const fridayDhuhr=fridayJumuahRow&&name==="Dhuhr";
+      const jamaah=fridayDhuhr?MASJID_JUMUAH_IQAMAH:time(main,name);
       const followingAthan=athanPosition>=0?section.slice(athanPosition):"";
-      const athanParts=[...followingAthan.matchAll(clock)].find(parts=>time(parts,name));
-      selected={name,begins:time(athanParts,name),jamaah};
+      const athanParts=[...followingAthan.matchAll(clock)].find(parts=>time(parts,fridayDhuhr?"Jumuah":name));
+      let begins=time(athanParts,fridayDhuhr?"Jumuah":name);
+      if(fridayDhuhr&&begins&&minutes(begins)>minutes(jamaah))begins=null;
+      selected={name,begins,jamaah};
       position=match.index+match[0].length;
       break;
     }
