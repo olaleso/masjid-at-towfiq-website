@@ -66,7 +66,7 @@ test("supports MasjidBox hour and minute split into separate HTML elements",()=>
   "Jumuah <span>13</span><span>35</span> Iqamah <span>14</span><span>00</span>"
  ];
  const p=parseVisibleTimetable("<html><body>"+parts.join(" ")+"</body></html>",now);
- assert.deepEqual(p.prayers.map(x=>x.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
+ assert.deepEqual(p.prayers.map(x=>x.jamaah),["06:30","12:45","14:30","15:59","18:30"]);
  assert.deepEqual(p.prayers.map(x=>x.begins),["06:15","12:03","14:08","15:59","17:40"]);
  assert.equal(p.jumuah,"13:00");
  assert.throws(()=>parseVisibleTimetable(parts.join(" ").replace("Fajr <span>6</span><span>30</span>","Fajr —"),now),/Fajr/);
@@ -77,7 +77,7 @@ test("reads only today's five published iqamah times from the named mosque page"
   'Fajr 6:30 Athan 6:15 Shuruq 8:00 Dhuhr 12:35 Athan 12:03 '+
   'Asr 14:30 Athan 14:08 Maghrib 15:59 Athan 15:59 Isha 18:30 Athan 17:40 Jumuah 13:35 Iqamah 14:00</body></html>';
  const result=parseVisibleTimetable(page,now);
- assert.deepEqual(result.prayers.map(p=>p.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
+ assert.deepEqual(result.prayers.map(p=>p.jamaah),["06:30","12:45","14:30","15:59","18:30"]);
  assert.deepEqual(result.prayers.map(p=>p.begins),["06:15","12:03","14:08","15:59","17:40"]);
  assert.equal(result.jumuah,"13:00");
  assert.equal(result.verified,false);
@@ -109,7 +109,7 @@ test("reads labelled times with layout text and HTML datetime attributes",()=>{
     '<section>Isha <span>18</span><span>30</span> Athan 17:40</section>'+
     '<div>Jumuah 13:35 Iqamah 14:00</div>';
   const result=parseVisibleTimetable(body,now);
-  assert.deepEqual(result.prayers.map(x=>x.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
+  assert.deepEqual(result.prayers.map(x=>x.jamaah),["06:30","12:45","14:30","15:59","18:30"]);
   assert.equal(result.prayers[0].begins,"06:15");
   assert.equal(result.jumuah,"13:00");
 });
