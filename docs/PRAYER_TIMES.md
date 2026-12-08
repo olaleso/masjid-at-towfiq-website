@@ -11,6 +11,8 @@ Adapted from the user's supplied Al-Hidaya implementation:
 
 `wrangler.jsonc` uses the existing Worker name `masjid-at-towfiq-website`, with `main: "./src/worker.mjs"`, `assets.binding: "ASSETS"` and `assets.run_worker_first: ["/api/*"]`. No route or DNS changes are required.
 
-**Integration caveat:** This is the same HTML-embedded Redux state technique used by Al-Hidaya, **not a documented public MasjidBox API**. If MasjidBox changes its page or limits server-side fetches, it can break. A documented MasjidBox export or official widget is a more durable future source. Visitors always have a direct MasjidBox link.
+**Official API (preferred):** when the Worker secret `MASJIDBOX_API_KEY` is set, times come from `https://hub.masjidbox.com/v1/masjid/prayer-times/weekly` and the page is not read. To set it: in the masjid's Masjidbox dashboard open **API → Keys → New key** (Prayer times: read), then run `npx wrangler secret put MASJIDBOX_API_KEY` or add it as a secret in the Worker's settings. Never commit the key.
+
+**Integration caveat (without a key):** This is the same HTML-embedded Redux state technique used by Al-Hidaya, **not a documented public MasjidBox API**. If MasjidBox changes its page or limits server-side fetches, it can break. A documented MasjidBox export or official widget is a more durable future source. Visitors always have a direct MasjidBox link.
 
 **Validation:** `python3 scripts/validate.py`, `node --check src/worker.mjs`, `node --check public/prayer-live.js`, `node --test tests/prayer-feed.test.mjs`. Tests cover legacy encoded state, date rollover and invalid Maghrib placeholders, but live upstream availability must be checked through `https://attowfiqmasjid.org/api/public/prayer-times`.
