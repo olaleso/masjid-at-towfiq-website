@@ -1,4 +1,5 @@
 // At-Towfiiq live MasjidBox parser, adapted from the uploaded Al-Hidaya route.
+import {fetchApiPayload} from "./masjidbox-api.mjs";
 const SOURCE_URL = "https://masjidbox.com/prayer-times/masjid-at-towfiiq";
 const ZONE="Europe/London";
 const NAMES=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
@@ -352,6 +353,16 @@ export default {
        incoming.pathname==="/api/public/prayer-times/diagnostics") {
       if(request.method!=="GET")return json({error:"Method not allowed"},405);
       const diagnostics=incoming.pathname.endsWith("/diagnostics");
+      // With the masjid's Masjidbox key set, read the official API instead of the page.
+      if(env.MASJIDBOX_API_KEY&&!diagnostics){
+        try{
+          const payload=await fetchApiPayload(env.MASJIDBOX_API_KEY,new Date(),dhuhrIqamah);
+          return json({...payload,jumuah:MASJID_JUMUAH_IQAMAH,sourceUrl:SOURCE_URL},200,"public, max-age=30, s-maxage=60");
+        }catch(err){
+          console.error("At-Towfiiq Masjidbox API unavailable:",err instanceof Error?err.message:String(err));
+          return json({error:"Live prayer timetable temporarily unavailable",sourceUrl:SOURCE_URL},503);
+        }
+      }
       // Return only structural facts about the upstream response. Never send
       // raw HTML, tokens, cookies, scripts or any arbitrary page contents.
       const info={checkedAt:new Date().toISOString(),sourceUrl:SOURCE_URL,
