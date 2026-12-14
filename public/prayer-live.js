@@ -7,6 +7,33 @@
  const rows=$("prayerDockRows"),displayDate=$("prayerDockDate"),jumuah=$("prayerDockJumuah");
  if(!panel||!toggle||!bar||!rows||!displayDate||!jumuah)return;
  let loading=false;
+ const CACHE_KEY="at-towfiiq-prayer-payload-v1";
+ const localDay=()=>{
+   const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+   const val=t=>parts.find(p=>p.type===t)?.value||"";
+   return [val("year"),val("month"),val("day")].join("-");
+ };
+ function validToday(data){
+   return data?.date===localDay()&&Array.isArray(data.prayers)&&data.prayers.length===5&&
+    NAMES.every(name=>data.prayers.some(p=>p.name===name))&&
+    data.prayers.some(p=>p.jamaah);
+ }
+ function readToday(){
+   try{const data=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");return validToday(data)?data:null;}
+   catch{return null;}
+ }
+ function saveToday(data){
+   if(!validToday(data))return;
+   try{localStorage.setItem(CACHE_KEY,JSON.stringify(data));}catch{}
+ }
+ function display(data,cached=false){
+   const prayers=NAMES.map(name=>data.prayers.find(p=>p.name===name)||{name,begins:null,jamaah:null});
+   render(prayers,data.nextPrayer?.name||"");
+   jumuah.textContent=data.jumuah||"13:00";
+   const missing=prayers.filter(p=>!p.jamaah).length;
+   displayDate.textContent=data.displayDate+
+    (cached?" · Last verified today":missing?" · "+missing+" prayer"+(missing===1?"":"s")+" unavailable":"");
+ }
  function render(list,next){
    bar.replaceChildren(...list.map(p=>{
      const el=document.createElement("span");
@@ -40,12 +67,13 @@
      }
      const data=await response.json();
      if(!Array.isArray(data.prayers)||data.prayers.length!==5||!data.displayDate)throw Error("Invalid timetable");
-     const prayers=NAMES.map(name=>data.prayers.find(p=>p.name===name)||{name,begins:null,jamaah:null});
-     render(prayers,data.nextPrayer?.name||"");
-     jumuah.textContent=data.jumuah||"—";
-     displayDate.textContent=data.displayDate;
+     if(!validToday(data))throw Error("Prayer data is not verified for today's London date");
+     saveToday(data);
+     display(data,data.sourceFormat==="cached-today");
    }catch(err){
-     empty("Timetable unavailable · Check official MasjidBox");
+     const saved=readToday();
+     if(saved)display(saved,true);
+     else empty("Timetable unavailable · Check official MasjidBox");
      console.warn("At-Towfiq timetable:",err instanceof Error?err.message:String(err));
    }finally{loading=false;}
  }
@@ -60,7 +88,9 @@
  document.addEventListener("pointerdown",e=>{
    if(!panel.hidden&&!$("prayerDock").contains(e.target))setOpen(false,false);
  });
- empty("Loading today's iqamah…");
+ const previous=readToday();
+ if(previous)display(previous,true);
+ else empty("Loading today's iqamah…");
  refresh();
  setInterval(refresh,5*60*1000);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
