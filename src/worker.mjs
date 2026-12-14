@@ -199,7 +199,12 @@ export function parseVisibleTimetable(html,now=new Date()) {
       position=match.index+match[0].length;
       break;
     }
-    if(!selected)throw Error("Missing valid published "+name+" iqamah after prayer label");
+    // Preserve verified rows even when a changed MasjidBox layout omits
+    // one prayer. Do not invent a time from Athan, a nearby prayer or yesterday.
+    if(!selected){
+      prayers.push({name,begins:null,jamaah:null});
+      continue;
+    }
     prayers.push(selected);
     cursor=position;
   }
@@ -210,12 +215,48 @@ export function parseVisibleTimetable(html,now=new Date()) {
     const parts=iqamahLabel?[...iqamahLabel[1].matchAll(clock)][0]:null;
     jumuah=time(parts,"Jumuah");
   }
+  // At least one published congregation time (not the Friday-only local
+  // override) must have been read from the mosque's page.
+  if(!prayers.some(p=>p.jamaah&&(p.name!=="Dhuhr"||!isFriday)))
+    throw Error("No valid published congregation times for today's mosque page");
+  const unavailable=prayers.filter(p=>!p.jamaah).map(p=>p.name);
   const next=prayers.find(p=>minutes(p.jamaah)>londonMinutes(now));
-  return {date:today,displayDate:new Intl.DateTimeFormat("en-GB",{
+  return {date:today,unavailablePrayers:unavailable,displayDate:new Intl.DateTimeFormat("en-GB",{
     weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:ZONE
   }).format(now),prayers,jumuah:MASJID_JUMUAH_IQAMAH,
     nextPrayer:next?{name:next.name,time:next.jamaah}:null,
     sourceUrl:SOURCE_URL,verified:false,sourceFormat:"published-page"};
+}
+
+// Cache only same-day, already-validated mosque timetables. A temporary
+// change to MasjidBox HTML must not blank a timetable that was verified today.
+// Never reuse a prior day's times; iqamah can change each day.
+export function usablePrayerPayload(data,today=londonDate(new Date())){
+ return !!data&&data.date===today&&Array.isArray(data.prayers)&&
+  data.prayers.length===5&&NAMES.every((name,i)=>
+   data.prayers[i]?.name===name &&
+   (!data.prayers[i].jamaah || !!parseTime(data.prayers[i].jamaah,name)) &&
+   (!data.prayers[i].begins || !!parseTime(data.prayers[i].begins,name))) &&
+  data.prayers.some(x=>!!x.jamaah);
+}
+async function cachedTimetable(request,today=londonDate(new Date())){
+ if(typeof caches==="undefined"||!caches.default)return null;
+ try{
+  const key=new Request(new URL("/__internal/verified-prayers/"+today,request.url).toString());
+  const response=await caches.default.match(key);
+  if(!response)return null;
+  const value=await response.json();
+  return usablePrayerPayload(value,today)?value:null;
+ }catch{return null;}
+}
+async function storeVerifiedTimetable(request,payload){
+ if(typeof caches==="undefined"||!caches.default||!usablePrayerPayload(payload,payload.date))return;
+ try{
+  const key=new Request(new URL("/__internal/verified-prayers/"+payload.date,request.url).toString());
+  await caches.default.put(key,new Response(JSON.stringify(payload),{
+   headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=86400"}
+  }));
+ }catch(err){console.warn("Same-day prayer cache unavailable:",err instanceof Error?err.message:String(err));}
 }
 
 function json(body,status=200,cache="no-store") {
@@ -391,11 +432,21 @@ export default {
           try{payload=parseVisibleTimetable(html);info.parseStatus="published-html";}
           catch(visibleError){throw Error("Redux: "+stateError.message+"; published page: "+visibleError.message);}
         }
-        if(diagnostics)return json({...info,prayersFound:payload.prayers.filter(p=>p.jamaah).length},200,"no-store");
+        if(!usablePrayerPayload(payload))throw Error("Timetable did not contain today's valid prayer records");
+        await storeVerifiedTimetable(request,payload);
+        if(diagnostics)return json({...info,prayersFound:payload.prayers.filter(p=>p.jamaah).length,
+          unavailablePrayers:payload.unavailablePrayers||[],sourceDate:payload.date},200,"no-store");
         return json(payload,200,"public, max-age=30, s-maxage=60");
       }catch(err){
         info.reason=err instanceof Error?err.message.slice(0,220):"Unknown feed issue";
         console.error("At-Towfiiq prayer feed unavailable:",info.reason);
+        const saved=await cachedTimetable(request);
+        if(saved){
+          if(diagnostics)return json({...info,parseStatus:"cached-today",sourceDate:saved.date,
+            prayersFound:saved.prayers.filter(p=>p.jamaah).length},200,"no-store");
+          return json({...saved,sourceFormat:"cached-today",notice:"Last verified timetable for today"},
+            200,"public, max-age=15");
+        }
         if(diagnostics)return json(info,200,"no-store");
         return json({error:"Live prayer timetable temporarily unavailable",sourceUrl:SOURCE_URL,
           reason:info.reason,diagnosticsUrl:"/api/public/prayer-times/diagnostics"},503);
