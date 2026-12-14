@@ -199,7 +199,7 @@ test("non-Friday missing published Dhuhr does not fabricate a fallback",()=>{
  const html='Saturday, December 5, 2026 Prayer times Masjid At-Towfiiq '+
   'Fajr 06:40 Athan 06:22 Shuruq 08:07 Dhuhr Athan 12:03 '+
   'Asr 14:30 Athan 14:05 Maghrib 15:55 Athan 15:55 Isha 18:30 Athan 17:36';
- assert.throws(()=>parseVisibleTimetable(html,now),/Dhuhr iqamah/);
+ assert.equal(parseVisibleTimetable(html,now).prayers[1].jamaah,null);
 });
 test("London timezone determines the Friday exception even across BST midnight",()=>{
  assert.equal(dhuhrIqamah(new Date("2026-07-02T23:15:00Z"),"12:38"),"13:00","Friday in BST");
