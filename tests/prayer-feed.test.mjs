@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {londonDate,decodeMasjidboxState,parseTime,buildPayload,parseMasjidboxHtml,parseVisibleTimetable,isLondonFriday,dhuhrIqamah} from "../src/worker.mjs";
+import {londonDate,decodeMasjidboxState,parseTime,buildPayload,parseMasjidboxHtml,parseVisibleTimetable,isLondonFriday,dhuhrIqamah,usablePrayerPayload} from "../src/worker.mjs";
 const make=(date,bad=false)=>({
   hijri:{gregorian:date},
   fajr:date+"T05:12:00",dhuhr:date+"T12:01:00",asr:date+"T14:59:00",
@@ -69,7 +69,7 @@ test("supports MasjidBox hour and minute split into separate HTML elements",()=>
  assert.deepEqual(p.prayers.map(x=>x.jamaah),["06:30","12:35","14:30","15:59","18:30"]);
  assert.deepEqual(p.prayers.map(x=>x.begins),["06:15","12:03","14:08","15:59","17:40"]);
  assert.equal(p.jumuah,"13:00");
- assert.throws(()=>parseVisibleTimetable(parts.join(" ").replace("Fajr <span>6</span><span>30</span>","Fajr —"),now),/Fajr/);
+ assert.equal(parseVisibleTimetable(parts.join(" ").replace("Fajr <span>6</span><span>30</span>","Fajr —"),now).prayers[0].jamaah,null);
 });
 test("reads only today's five published iqamah times from the named mosque page",()=>{
  const now=new Date("2026-11-29T13:26:00Z");
@@ -83,7 +83,7 @@ test("reads only today's five published iqamah times from the named mosque page"
  assert.equal(result.verified,false);
  assert.equal(result.nextPrayer.name,"Asr");
  assert.throws(()=>parseVisibleTimetable(page,new Date("2026-11-30T13:26:00Z")),/date/);
- assert.throws(()=>parseVisibleTimetable(page.replace("Maghrib 15:59","Maghrib —"),now),/Maghrib/);
+ assert.equal(parseVisibleTimetable(page.replace("Maghrib 15:59","Maghrib —"),now).prayers[3].jamaah,null);
 });
 
 test("public prayer diagnostics expose only safe upstream response facts",()=>{
@@ -116,7 +116,7 @@ test("reads labelled times with layout text and HTML datetime attributes",()=>{
 test("will not mistake Athan-only clock for Iqamah",()=>{
   const now=new Date("2026-11-29T13:00:00Z");
   const html="Prayer times Masjid At-Towfiiq Sunday, November 29, 2026 Fajr Athan 06:15 Shuruq 08:00 Dhuhr 12:35 Athan 12:03 Asr 14:30 Athan 14:08 Maghrib 15:59 Athan 15:59 Isha 18:30 Athan 17:40";
-  assert.throws(()=>parseVisibleTimetable(html,now),/Fajr iqamah/);
+  assert.equal(parseVisibleTimetable(html,now).prayers[0].jamaah,null);
 });
 
 test("masjid-confirmed Jumuah time overrides ambiguous feed values in both parsers",()=>{
@@ -156,7 +156,7 @@ test("Friday Dhuhr replacement applies only on actual Fridays",()=>{
  const html="Saturday, December 5, 2026 Prayer times Masjid At-Towfiiq "+
   "Fajr 6:40 Athan 6:22 Shuruq 8:07 Jumuah 14:00 Athan 13:35 "+
   "Asr 14:30 Athan 14:05 Maghrib 15:55 Athan 15:55 Isha 18:30 Athan 17:36";
- assert.throws(()=>parseVisibleTimetable(html,now),/Dhuhr iqamah/);
+ assert.equal(parseVisibleTimetable(html,now).prayers[1].jamaah,null);
 });
 
 
@@ -204,4 +204,39 @@ test("non-Friday missing published Dhuhr does not fabricate a fallback",()=>{
 test("London timezone determines the Friday exception even across BST midnight",()=>{
  assert.equal(dhuhrIqamah(new Date("2026-07-02T23:15:00Z"),"12:38"),"13:00","Friday in BST");
  assert.equal(dhuhrIqamah(new Date("2026-07-03T23:15:00Z"),"12:41"),"12:41","Saturday in BST");
+});
+
+test("missing one prayer cannot blank the remaining verified same-day mosque rows",()=>{
+ const now=new Date("2026-12-14T12:00:00Z");
+ const html="Monday, December 14, 2026 Prayer times Masjid At-Towfiiq "+
+  "Fajr 06:40 Athan 06:22 Shuruq 08:07 Dhuhr — Athan 12:02 "+
+  "Asr 14:30 Athan 14:02 Maghrib 15:54 Athan 15:54 Isha 18:30 Athan 17:34";
+ const payload=parseVisibleTimetable(html,now);
+ assert.equal(payload.date,"2026-12-14");
+ assert.deepEqual(payload.prayers.map(x=>x.jamaah),["06:40",null,"14:30","15:54","18:30"]);
+ assert.deepEqual(payload.unavailablePrayers,["Dhuhr"]);
+ assert.equal(usablePrayerPayload(payload,"2026-12-14"),true);
+ assert.equal(usablePrayerPayload(payload,"2026-12-15"),false);
+ assert.equal(payload.jumuah,"13:00");
+});
+test("reject entirely absent current-day source data without borrowing times from another day",()=>{
+ const now=new Date("2026-12-14T12:00:00Z");
+ const html="Monday, December 14, 2026 Prayer times Masjid At-Towfiiq "+
+  "Fajr — Shuruq — Dhuhr — Asr — Maghrib — Isha —";
+ assert.throws(()=>parseVisibleTimetable(html,now),/No valid published congregation/);
+ const yesterday=buildPayload(state([make("2026-12-13")]),new Date("2026-12-13T12:00:00Z"));
+ assert.equal(usablePrayerPayload(yesterday,"2026-12-14"),false);
+});
+test("Worker exposes same-day verified edge cache and website only restores today's prior response",()=>{
+ const worker=readFileSync(new URL("../src/worker.mjs",import.meta.url),"utf8");
+ const client=readFileSync(new URL("../public/prayer-live.js",import.meta.url),"utf8");
+ assert.match(worker,/function cachedTimetable\(/);
+ assert.match(worker,/function storeVerifiedTimetable\(/);
+ assert.match(worker,/sourceFormat:"cached-today"/);
+ assert.match(worker,/usablePrayerPayload\(value,today\)/);
+ assert.match(client,/localStorage\.getItem\(CACHE_KEY\)/);
+ assert.match(client,/localStorage\.setItem\(CACHE_KEY/);
+ assert.match(client,/data\?\.date===localDay\(\)/);
+ assert.match(client,/Last verified today/);
+ assert.match(client,/if\(saved\)display\(saved,true\)/);
 });
