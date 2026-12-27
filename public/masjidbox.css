@@ -31,6 +31,7 @@
 .at-dock-foot{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px 20px;background:#04152e}
 .at-dock-foot>span{font-family:var(--serif);font-size:16px}
 .at-dock-foot strong{margin-left:9px;font-size:13px;font-family:var(--sans);color:#f1d389}
+.at-dock-foot .at-jumuah-week{font-family:var(--sans);font-size:10px;white-space:nowrap;color:#9db4d2;margin-left:5px}
 .at-dock-foot a{color:#ebd18c;font-size:11px;text-decoration:underline;text-underline-offset:4px}
 .at-native-card{padding-bottom:27px}
 .at-source-status{padding:12px 14px;margin:21px 0 11px;font-size:11px;font-weight:700;line-height:1.6;color:#4b6074;background:#f1f3f2;border-left:3px solid #8e9eaa}

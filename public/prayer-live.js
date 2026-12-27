@@ -4,10 +4,10 @@
  const NAMES=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
  const $=id=>document.getElementById(id);
  const panel=$("prayerDockPanel"),toggle=$("prayerDockToggle"),bar=$("prayerDockTimes");
- const rows=$("prayerDockRows"),displayDate=$("prayerDockDate"),jumuah=$("prayerDockJumuah");
+ const rows=$("prayerDockRows"),displayDate=$("prayerDockDate"),jumuah=$("prayerDockJumuah"),jumuahWeek=$("prayerDockJumuahWeek");
  if(!panel||!toggle||!bar||!rows||!displayDate||!jumuah)return;
  let loading=false;
- const CACHE_KEY="at-towfiiq-prayer-payload-v2";
+ const CACHE_KEY="at-towfiiq-prayer-payload-v3";
  const localDay=()=>{
    const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
    const val=t=>parts.find(p=>p.type===t)?.value||"";
@@ -30,6 +30,14 @@
    const prayers=NAMES.map(name=>data.prayers.find(p=>p.name===name)||{name,begins:null,jamaah:null});
    render(prayers,data.nextPrayer?.name||"");
    jumuah.textContent=data.jumuah||"—";
+   if(jumuahWeek){
+     const iso=data.jumuahDate;
+     const friday=typeof iso==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(iso)?
+       new Date(iso+"T12:00:00Z"):null;
+     jumuahWeek.textContent=friday&&!Number.isNaN(friday.getTime())?
+       "· "+new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"Europe/London"}).format(friday):"";
+   }
+   jumuah.title=data.jumuahBasis||"";
    const missing=prayers.filter(p=>!p.jamaah).length;
    displayDate.textContent=data.displayDate+
     (data.sourceFormat?.startsWith("official-printed")?" · Official masjid timetable":data.sourceFormat==="published-masjid-2026"?" · Masjid published times":data.sourceFormat==="cross-checked-2026"?" · Please confirm today’s times with masjid":"")+
@@ -55,6 +63,8 @@
  function empty(message) {
    render(NAMES.map(name=>({name,begins:null,jamaah:null})),"");
    jumuah.textContent="—";
+   if(jumuahWeek)jumuahWeek.textContent="";
+   jumuah.title="";
    displayDate.textContent=message;
  }
  async function refresh() {

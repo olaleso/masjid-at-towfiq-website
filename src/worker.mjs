@@ -1,10 +1,11 @@
-import {publishedPrayerTimetable,publishedPrayerCoverage} from "./published-prayer-timetable.mjs";
+import {publishedPrayerTimetable,publishedPrayerCoverage,publishedWeeklyJumuah} from "./published-prayer-timetable.mjs";
 // At-Towfiiq live MasjidBox parser, adapted from the uploaded Al-Hidaya route.
 const SOURCE_URL = "https://masjidbox.com/prayer-times/masjid-at-towfiiq";
 const ZONE="Europe/London";
 const NAMES=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
-// Masjid administration confirmed its Jumu’ah time is 13:00 UK local time.
-// This takes precedence over ambiguous MasjidBox page values (e.g. 14:00).
+// Legacy MasjidBox fallback for dates without a published annual timetable:
+// the masjid previously confirmed 13:00. Published weekly Friday times below
+// supersede this older fallback for the complete 2027 schedule.
 export const MASJID_JUMUAH_IQAMAH="13:00";
 export function isLondonFriday(date){
  return new Intl.DateTimeFormat("en-GB",{weekday:"long",timeZone:ZONE}).format(date)==="Friday";
@@ -86,22 +87,27 @@ export function officialPublishedPayload(now=new Date()) {
  const today=londonDate(now);
  const published=publishedPrayerTimetable(today);
  if(!published)return null;
- // Keep the mosque committee's explicitly confirmed Friday Jumu'ah at 13:00.
- // Printed Dhuhr Jamaah (12:35 GMT / 13:35 BST) remains the value on other days.
- const current=published.prayers.map(p=>p.name==="Dhuhr"&&isLondonFriday(now)?
-   {...p,jamaah:MASJID_JUMUAH_IQAMAH}:p);
+ // The latest requested weekly Jumu'ah schedule follows the printed Friday
+ // Dhuhr Jamaat times. They change between GMT and BST. Do not assume 13:00
+ // or repeat today's Dhuhr value for a different upcoming Friday.
+ const weeklyJumuah=publishedWeeklyJumuah(today);
+ const current=published.prayers.map(p=>p.name==="Dhuhr"&&isLondonFriday(now)&&weeklyJumuah?
+   {...p,jamaah:weeklyJumuah.time}:p);
  const next=current.find(p=>p.jamaah&&minutes(p.jamaah)>londonMinutes(now));
  const followingDay=publishedPrayerTimetable(following(today));
  const nextPrayer=next?{name:next.name,time:next.jamaah}:
   followingDay?{name:"Fajr tomorrow",time:followingDay.prayers[0].jamaah}:null;
- // The annual document calls 12:35 / 13:35 the Dhuhr jamaah, and its
- // screenshots disagree about Jumu'ah. Retain the committee's explicit
- // 13:00 confirmation until they give a new Friday prayer arrangement.
- const jumuah=MASJID_JUMUAH_IQAMAH;
+ // The annual booklet has no separate Friday-specific Jumu'ah column. Its
+ // Friday Dhuhr jamaat is the only documented weekly congregation schedule.
+ // Include the Friday date to avoid displaying a past week's time.
+ const jumuah=weeklyJumuah?.time||null;
+ const jumuahDate=weeklyJumuah?.date||null;
  return {
   date:today,
   displayDate:new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:ZONE}).format(now),
-  prayers:current,jumuah,nextPrayer,
+  prayers:current,jumuah,jumuahDate,
+  jumuahBasis:weeklyJumuah?"Friday Dhuhr Jamaat in the published masjid timetable":null,
+  nextPrayer,
   sunrise:published.sunrise,
   sourceFormat:published.sourceFormat,
   sourceUrl:null,
@@ -432,6 +438,7 @@ export default {
          checkedAt:new Date().toISOString(),parseStatus:"official-published-timetable",
          sourceFormat:official.sourceFormat,sourceDate:official.date,
          prayersFound:official.prayers.filter(p=>p.jamaah).length,
+         jumuah:official.jumuah,jumuahDate:official.jumuahDate,
          source:"Masjid At-Towfiiq 2027 annual timetable and supplied Dec 2026 screenshots",
          coverage:publishedPrayerCoverage(),upstreamStatus:null,upstreamUsed:false
         },200,"no-store");
