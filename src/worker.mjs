@@ -105,8 +105,10 @@ export function officialPublishedPayload(now=new Date()) {
   sunrise:published.sunrise,
   sourceFormat:published.sourceFormat,
   sourceUrl:null,
-  verified:true,
-  notice:"Official Masjid At-Towfiiq published timetable; subject to committee changes."
+  verified:published.sourceFormat!=="cross-checked-2026",
+  notice:published.sourceFormat==="cross-checked-2026"?
+   "28 December time cross-checked with adjacent dates; confirm with the masjid before relying on it.":
+   "Official Masjid At-Towfiiq published timetable; subject to committee changes."
  };
 }
 // MasjidBox does not provide a public API. Its page has used several variants

@@ -290,6 +290,9 @@ test("supplied late December 2026 screenshots are dated precisely and do not use
  assert.deepEqual(monday.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","15:59","18:30"]);
  assert.equal(sunday.prayers[1].begins,"12:16");
  assert.equal(monday.prayers[2].begins,"14:10");
+ assert.equal(monday.sourceFormat,"cross-checked-2026");
+ assert.equal(officialPublishedPayload(new Date("2026-12-28T12:00:00Z")).verified,false);
+ assert.match(officialPublishedPayload(new Date("2026-12-28T12:00:00Z")).notice,/confirm with the masjid/);
  const a=publishedPrayerTimetable("2026-12-29");
  const b=publishedPrayerTimetable("2026-12-30");
  const c=publishedPrayerTimetable("2026-12-31");
