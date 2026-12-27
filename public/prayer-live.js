@@ -7,7 +7,7 @@
  const rows=$("prayerDockRows"),displayDate=$("prayerDockDate"),jumuah=$("prayerDockJumuah");
  if(!panel||!toggle||!bar||!rows||!displayDate||!jumuah)return;
  let loading=false;
- const CACHE_KEY="at-towfiiq-prayer-payload-v1";
+ const CACHE_KEY="at-towfiiq-prayer-payload-v2";
  const localDay=()=>{
    const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
    const val=t=>parts.find(p=>p.type===t)?.value||"";
@@ -29,9 +29,10 @@
  function display(data,cached=false){
    const prayers=NAMES.map(name=>data.prayers.find(p=>p.name===name)||{name,begins:null,jamaah:null});
    render(prayers,data.nextPrayer?.name||"");
-   jumuah.textContent=data.jumuah||"13:00";
+   jumuah.textContent=data.jumuah||"—";
    const missing=prayers.filter(p=>!p.jamaah).length;
    displayDate.textContent=data.displayDate+
+    (data.sourceFormat?.startsWith("official-printed")?" · Official masjid timetable":data.sourceFormat==="verified-screenshot-2026"?" · Masjid published times":"")+
     (cached?" · Last verified today":missing?" · "+missing+" prayer"+(missing===1?"":"s")+" unavailable":"");
  }
  function render(list,next){
@@ -73,7 +74,7 @@
    }catch(err){
      const saved=readToday();
      if(saved)display(saved,true);
-     else empty("Timetable unavailable · Check official MasjidBox");
+     else empty("Timetable temporarily unavailable · Contact the masjid");
      console.warn("At-Towfiq timetable:",err instanceof Error?err.message:String(err));
    }finally{loading=false;}
  }
