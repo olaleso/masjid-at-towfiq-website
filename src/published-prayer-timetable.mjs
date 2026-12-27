@@ -44,7 +44,7 @@ function lookup(date){
  if(year===2027&&month>=1&&month<=12&&day>=1&&day<=MONTH_LENGTHS[month-1])
   return {segment:PUBLISHED_2027[month-1],offset:(day-1)*ONE_DAY_WIDTH,source:"official-printed-2027"};
  if(year===2026&&month===12&&day>=27&&day<=31)
-  return {segment:DEC_2026_27_TO_31,offset:(day-27)*ONE_DAY_WIDTH,source:"published-masjid-2026"};
+  return {segment:DEC_2026_27_TO_31,offset:(day-27)*ONE_DAY_WIDTH,source:day===28?"cross-checked-2026":"published-masjid-2026"};
  return null;
 }
 export function publishedPrayerTimetable(date){
