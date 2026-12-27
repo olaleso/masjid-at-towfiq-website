@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {londonDate,decodeMasjidboxState,parseTime,buildPayload,parseMasjidboxHtml,parseVisibleTimetable,isLondonFriday,dhuhrIqamah,usablePrayerPayload,officialPublishedPayload} from "../src/worker.mjs";
-import {publishedPrayerTimetable,publishedPrayerCoverage} from "../src/published-prayer-timetable.mjs";
+import {publishedPrayerTimetable,publishedPrayerCoverage,publishedWeeklyJumuah} from "../src/published-prayer-timetable.mjs";
 const make=(date,bad=false)=>({
   hijri:{gregorian:date},
   fajr:date+"T05:12:00",dhuhr:date+"T12:01:00",asr:date+"T14:59:00",
@@ -305,17 +305,20 @@ test("supplied late December 2026 screenshots are dated precisely and do not use
 test("Worker uses local publication without MasjidBox request, including Jumuah schedule",()=>{
  const d=officialPublishedPayload(new Date("2027-01-01T12:00:00Z"));
  assert.equal(d.sourceFormat,"official-printed-2027");
- assert.equal(d.jumuah,"13:00");
- assert.equal(d.prayers[1].jamaah,"13:00");
+ assert.equal(d.jumuah,"12:35");
+ assert.equal(d.jumuahDate,"2027-01-01");
+ assert.equal(d.prayers[1].jamaah,"12:35");
  assert.equal(d.verified,true);
  const summer=officialPublishedPayload(new Date("2027-04-01T12:00:00Z"));
  assert.equal(summer.prayers[1].jamaah,"13:35");
- assert.equal(summer.jumuah,"13:00");
+ assert.equal(summer.jumuah,"13:35");
+ assert.equal(summer.jumuahDate,"2027-04-02");
  const fridaySummer=officialPublishedPayload(new Date("2027-04-02T12:00:00Z"));
- assert.equal(fridaySummer.prayers[1].jamaah,"13:00");
- assert.equal(fridaySummer.jumuah,"13:00");
+ assert.equal(fridaySummer.prayers[1].jamaah,"13:35");
+ assert.equal(fridaySummer.jumuah,"13:35");
  const winter=officialPublishedPayload(new Date("2027-11-01T12:00:00Z"));
- assert.equal(winter.jumuah,"13:00");
+ assert.equal(winter.jumuah,"12:35");
+ assert.equal(winter.jumuahDate,"2027-11-05");
  assert.equal(winter.prayers[1].jamaah,"12:35");
  assert.equal(officialPublishedPayload(new Date("2028-01-01T12:00:00Z")),null);
  const worker=readFileSync(new URL("../src/worker.mjs",import.meta.url),"utf8");
@@ -323,6 +326,62 @@ test("Worker uses local publication without MasjidBox request, including Jumuah 
  assert.ok(worker.indexOf("const official=officialPublishedPayload()")<worker.indexOf("const upstream=await fetch(SOURCE_URL"));
  assert.match(worker,/parseStatus:"official-published-timetable"/);
  assert.match(client,/Official masjid timetable/);
- assert.match(client,/at-towfiiq-prayer-payload-v2/);
+ assert.match(client,/at-towfiiq-prayer-payload-v3/);
  assert.doesNotMatch(client,/data.jumuah\|\|"13:00"/);
+});
+
+
+test("each of the 53 Fridays in 2027 uses its own published Dhuhr Jamaat as Jumu'ah",()=>{
+ let fridayCount=0;
+ for(let month=1;month<=12;month++){
+  const days=new Date(Date.UTC(2027,month,0)).getUTCDate();
+  for(let day=1;day<=days;day++){
+   const date=new Date(Date.UTC(2027,month-1,day));
+   const iso=date.toISOString().slice(0,10);
+   const daysToFriday=(5-date.getUTCDay()+7)%7;
+   date.setUTCDate(date.getUTCDate()+daysToFriday);
+   const upcomingDate=date.toISOString().slice(0,10);
+   const record=publishedWeeklyJumuah(iso);
+   assert.ok(record,"No Friday for "+iso);
+   assert.equal(record.date,upcomingDate,"Next upcoming Friday for "+iso);
+   assert.equal(record.time,publishedPrayerTimetable(record.date).prayers[1].jamaah,
+    "Weekly Jumu'ah must follow the next Friday's printed congregation, not today's Dhuhr");
+   if(day===new Date(Date.UTC(2027,month-1,day)).getUTCDate()&&
+      new Date(Date.UTC(2027,month-1,day)).getUTCDay()===5){
+    fridayCount++;
+    const payload=officialPublishedPayload(new Date(iso+"T12:00:00Z"));
+    assert.equal(payload.jumuah,record.time);
+    assert.equal(payload.prayers[1].jamaah,record.time);
+    assert.equal(payload.jumuahDate,iso);
+    assert.match(payload.jumuahBasis,/Friday Dhuhr Jamaat/);
+   }
+  }
+ }
+ assert.equal(fridayCount,53);
+});
+
+test("Jumu'ah for upcoming Friday transitions with British Summer Time without any fixed 13:00",()=>{
+ const cases=[
+  ["2026-12-27","2027-01-01","12:35"],
+  ["2027-03-26","2027-03-26","12:35"],
+  ["2027-03-27","2027-04-02","13:35"],
+  ["2027-04-02","2027-04-02","13:35"],
+  ["2027-10-29","2027-10-29","13:35"],
+  ["2027-10-30","2027-11-05","12:35"],
+  ["2027-11-05","2027-11-05","12:35"],
+  ["2027-12-31","2027-12-31","12:35"]
+ ];
+ for(const [today,friday,time] of cases){
+  const result=publishedWeeklyJumuah(today);
+  assert.deepEqual({date:result?.date,time:result?.time},{date:friday,time});
+  const payload=officialPublishedPayload(new Date(today+"T10:00:00Z"));
+  assert.equal(payload.jumuah,time);
+  assert.equal(payload.jumuahDate,friday);
+ }
+ assert.equal(publishedWeeklyJumuah("2028-01-01"),null);
+ const client=readFileSync(new URL("../public/prayer-live.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../public/index.html",import.meta.url),"utf8");
+ assert.match(client,/jumuahWeek\.textContent/);
+ assert.match(client,/data\.jumuahDate/);
+ assert.match(html,/id="prayerDockJumuahWeek"/);
 });
