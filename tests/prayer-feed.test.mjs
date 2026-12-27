@@ -246,7 +246,7 @@ test("Worker exposes same-day verified edge cache and website only restores toda
 test("published 2027 schedule covers every day exactly and never borrows outside its period",()=>{
  const coverage=publishedPrayerCoverage();
  assert.equal(coverage.days,365);
- assert.deepEqual(coverage.december2026,["2026-12-29","2026-12-30","2026-12-31"]);
+ assert.deepEqual(coverage.december2026,["2026-12-27","2026-12-28","2026-12-29","2026-12-30","2026-12-31"]);
  for(let month=1;month<=12;month++){
   const days=new Date(Date.UTC(2027,month,0)).getUTCDate();
   for(let day=1;day<=days;day++){
@@ -284,13 +284,19 @@ test("printed schedule accurately represents the turn of 2027, Ramadan and UK cl
 });
 
 test("supplied late December 2026 screenshots are dated precisely and do not use 2027 values",()=>{
+ const sunday=publishedPrayerTimetable("2026-12-27");
+ const monday=publishedPrayerTimetable("2026-12-28");
+ assert.deepEqual(sunday.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","15:58","18:30"]);
+ assert.deepEqual(monday.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","15:59","18:30"]);
+ assert.equal(sunday.prayers[1].begins,"12:16");
+ assert.equal(monday.prayers[2].begins,"14:10");
  const a=publishedPrayerTimetable("2026-12-29");
  const b=publishedPrayerTimetable("2026-12-30");
  const c=publishedPrayerTimetable("2026-12-31");
  assert.deepEqual(a.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","16:00","18:30"]);
  assert.deepEqual(b.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","16:01","18:30"]);
  assert.deepEqual(c.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","16:02","18:30"]);
- assert.equal(b.sourceFormat,"verified-screenshot-2026");
+ assert.equal(b.sourceFormat,"published-masjid-2026");
 });
 
 test("Worker uses local publication without MasjidBox request, including Jumuah schedule",()=>{
