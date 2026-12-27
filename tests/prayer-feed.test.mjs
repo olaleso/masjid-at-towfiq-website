@@ -296,14 +296,17 @@ test("supplied late December 2026 screenshots are dated precisely and do not use
 test("Worker uses local publication without MasjidBox request, including Jumuah schedule",()=>{
  const d=officialPublishedPayload(new Date("2027-01-01T12:00:00Z"));
  assert.equal(d.sourceFormat,"official-printed-2027");
- assert.equal(d.jumuah,"12:35");
- assert.equal(d.prayers[1].jamaah,"12:35");
+ assert.equal(d.jumuah,"13:00");
+ assert.equal(d.prayers[1].jamaah,"13:00");
  assert.equal(d.verified,true);
  const summer=officialPublishedPayload(new Date("2027-04-01T12:00:00Z"));
  assert.equal(summer.prayers[1].jamaah,"13:35");
- assert.equal(summer.jumuah,"13:35");
+ assert.equal(summer.jumuah,"13:00");
+ const fridaySummer=officialPublishedPayload(new Date("2027-04-02T12:00:00Z"));
+ assert.equal(fridaySummer.prayers[1].jamaah,"13:00");
+ assert.equal(fridaySummer.jumuah,"13:00");
  const winter=officialPublishedPayload(new Date("2027-11-01T12:00:00Z"));
- assert.equal(winter.jumuah,"12:35");
+ assert.equal(winter.jumuah,"13:00");
  assert.equal(winter.prayers[1].jamaah,"12:35");
  assert.equal(officialPublishedPayload(new Date("2028-01-01T12:00:00Z")),null);
  const worker=readFileSync(new URL("../src/worker.mjs",import.meta.url),"utf8");
