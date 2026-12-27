@@ -63,4 +63,17 @@ export function publishedPrayerTimetable(date){
   {name:"Isha",begins:isha,jamaah:ishaIqamah}
  ]};
 }
+// The printed annual booklet does not label Jumu'ah separately. For each
+// upcoming Friday use that day's explicitly printed Dhuhr Jamaat column.
+// Never carry this week's value into an uncovered future Friday.
+export function publishedWeeklyJumuah(fromDate){
+ if(!publishedPrayerTimetable(fromDate))return null;
+ const date=new Date(fromDate+"T12:00:00Z");
+ const ahead=(5-date.getUTCDay()+7)%7;
+ date.setUTCDate(date.getUTCDate()+ahead);
+ const fridayDate=date.toISOString().slice(0,10);
+ const friday=publishedPrayerTimetable(fridayDate);
+ const time=friday?.prayers.find(p=>p.name==="Dhuhr")?.jamaah||null;
+ return time?{date:fridayDate,time,sourceFormat:friday.sourceFormat}:null;
+}
 export function publishedPrayerCoverage(){return {year:2027,days:MONTH_LENGTHS.reduce((a,b)=>a+b,0),december2026:["2026-12-27","2026-12-28","2026-12-29","2026-12-30","2026-12-31"]};}
