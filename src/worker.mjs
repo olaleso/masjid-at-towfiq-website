@@ -86,20 +86,18 @@ export function officialPublishedPayload(now=new Date()) {
  const today=londonDate(now);
  const published=publishedPrayerTimetable(today);
  if(!published)return null;
- const current=published.prayers;
+ // Keep the mosque committee's explicitly confirmed Friday Jumu'ah at 13:00.
+ // Printed Dhuhr Jamaah (12:35 GMT / 13:35 BST) remains the value on other days.
+ const current=published.prayers.map(p=>p.name==="Dhuhr"&&isLondonFriday(now)?
+   {...p,jamaah:MASJID_JUMUAH_IQAMAH}:p);
  const next=current.find(p=>p.jamaah&&minutes(p.jamaah)>londonMinutes(now));
  const followingDay=publishedPrayerTimetable(following(today));
  const nextPrayer=next?{name:next.name,time:next.jamaah}:
   followingDay?{name:"Fajr tomorrow",time:followingDay.prayers[0].jamaah}:null;
- // The latest mosque-provided screenshots show Friday Jumu'ah at 12:35,
- // and the 2027 monthly sheets publish Dhuhr jamaah at 12:35 (GMT) or
- // 13:35 (BST). Use the next printed Friday congregation for the Jumu'ah
- // banner rather than an outdated hard-coded MasjidBox value.
- const day=new Date(today+"T12:00:00Z");
- const daysAhead=(5-day.getUTCDay()+7)%7;
- day.setUTCDate(day.getUTCDate()+daysAhead);
- const friday=publishedPrayerTimetable(day.toISOString().slice(0,10));
- const jumuah=friday?.prayers.find(p=>p.name==="Dhuhr")?.jamaah||null;
+ // The annual document calls 12:35 / 13:35 the Dhuhr jamaah, and its
+ // screenshots disagree about Jumu'ah. Retain the committee's explicit
+ // 13:00 confirmation until they give a new Friday prayer arrangement.
+ const jumuah=MASJID_JUMUAH_IQAMAH;
  return {
   date:today,
   displayDate:new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:ZONE}).format(now),
