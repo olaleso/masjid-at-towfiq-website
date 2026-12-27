@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {londonDate,decodeMasjidboxState,parseTime,buildPayload,parseMasjidboxHtml,parseVisibleTimetable,isLondonFriday,dhuhrIqamah,usablePrayerPayload} from "../src/worker.mjs";
+import {londonDate,decodeMasjidboxState,parseTime,buildPayload,parseMasjidboxHtml,parseVisibleTimetable,isLondonFriday,dhuhrIqamah,usablePrayerPayload,officialPublishedPayload} from "../src/worker.mjs";
+import {publishedPrayerTimetable,publishedPrayerCoverage} from "../src/published-prayer-timetable.mjs";
 const make=(date,bad=false)=>({
   hijri:{gregorian:date},
   fajr:date+"T05:12:00",dhuhr:date+"T12:01:00",asr:date+"T14:59:00",
@@ -239,4 +240,86 @@ test("Worker exposes same-day verified edge cache and website only restores toda
  assert.match(client,/data\?\.date===localDay\(\)/);
  assert.match(client,/Last verified today/);
  assert.match(client,/if\(saved\)display\(saved,true\)/);
+});
+
+
+test("published 2027 schedule covers every day exactly and never borrows outside its period",()=>{
+ const coverage=publishedPrayerCoverage();
+ assert.equal(coverage.days,365);
+ assert.deepEqual(coverage.december2026,["2026-12-27","2026-12-28","2026-12-29","2026-12-30","2026-12-31"]);
+ for(let month=1;month<=12;month++){
+  const days=new Date(Date.UTC(2027,month,0)).getUTCDate();
+  for(let day=1;day<=days;day++){
+   const date="2027-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+   const record=publishedPrayerTimetable(date);
+   assert.ok(record,"Missing official date "+date);
+   assert.equal(record.prayers.length,5);
+   assert.deepEqual(record.prayers.map(p=>p.name),["Fajr","Dhuhr","Asr","Maghrib","Isha"]);
+   for(const p of record.prayers){
+    assert.match(p.begins,/^\d{2}:\d{2}$/);
+    assert.match(p.jamaah,/^\d{2}:\d{2}$/);
+   }
+   assert.equal(record.prayers[3].begins,record.prayers[3].jamaah,
+    "The printed Maghrib adhan is the congregation time");
+   assert.equal(record.sourceFormat,"official-printed-2027");
+  }
+ }
+ for(const date of ["2026-12-26","2028-01-01","2027-02-29","2027-13-01","invalid"])
+  assert.equal(publishedPrayerTimetable(date),null,"No extrapolation for "+date);
+});
+
+test("printed schedule accurately represents the turn of 2027, Ramadan and UK clock changes",()=>{
+ const jan1=publishedPrayerTimetable("2027-01-01");
+ assert.deepEqual(jan1.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","16:03","18:30"]);
+ assert.equal(jan1.prayers[0].begins,"06:46");
+ assert.equal(jan1.sunrise,"08:26");
+ assert.equal(publishedPrayerTimetable("2027-02-08").prayers[0].jamaah,"06:18");
+ assert.equal(publishedPrayerTimetable("2027-03-09").prayers[0].jamaah,"05:10");
+ assert.equal(publishedPrayerTimetable("2027-03-27").prayers[1].jamaah,"12:35");
+ assert.equal(publishedPrayerTimetable("2027-03-28").prayers[1].jamaah,"13:35");
+ assert.equal(publishedPrayerTimetable("2027-03-28").prayers[0].begins,"05:17");
+ assert.equal(publishedPrayerTimetable("2027-10-30").prayers[1].jamaah,"13:35");
+ assert.equal(publishedPrayerTimetable("2027-10-31").prayers[1].jamaah,"12:35");
+ assert.equal(publishedPrayerTimetable("2027-12-31").prayers[0].jamaah,"06:55");
+});
+
+test("supplied late December 2026 screenshots are dated precisely and do not use 2027 values",()=>{
+ const sunday=publishedPrayerTimetable("2026-12-27");
+ const monday=publishedPrayerTimetable("2026-12-28");
+ assert.deepEqual(sunday.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","15:58","18:30"]);
+ assert.deepEqual(monday.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","15:59","18:30"]);
+ assert.equal(sunday.prayers[1].begins,"12:16");
+ assert.equal(monday.prayers[2].begins,"14:10");
+ const a=publishedPrayerTimetable("2026-12-29");
+ const b=publishedPrayerTimetable("2026-12-30");
+ const c=publishedPrayerTimetable("2026-12-31");
+ assert.deepEqual(a.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","16:00","18:30"]);
+ assert.deepEqual(b.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","16:01","18:30"]);
+ assert.deepEqual(c.prayers.map(p=>p.jamaah),["06:55","12:35","14:30","16:02","18:30"]);
+ assert.equal(b.sourceFormat,"published-masjid-2026");
+});
+
+test("Worker uses local publication without MasjidBox request, including Jumuah schedule",()=>{
+ const d=officialPublishedPayload(new Date("2027-01-01T12:00:00Z"));
+ assert.equal(d.sourceFormat,"official-printed-2027");
+ assert.equal(d.jumuah,"13:00");
+ assert.equal(d.prayers[1].jamaah,"13:00");
+ assert.equal(d.verified,true);
+ const summer=officialPublishedPayload(new Date("2027-04-01T12:00:00Z"));
+ assert.equal(summer.prayers[1].jamaah,"13:35");
+ assert.equal(summer.jumuah,"13:00");
+ const fridaySummer=officialPublishedPayload(new Date("2027-04-02T12:00:00Z"));
+ assert.equal(fridaySummer.prayers[1].jamaah,"13:00");
+ assert.equal(fridaySummer.jumuah,"13:00");
+ const winter=officialPublishedPayload(new Date("2027-11-01T12:00:00Z"));
+ assert.equal(winter.jumuah,"13:00");
+ assert.equal(winter.prayers[1].jamaah,"12:35");
+ assert.equal(officialPublishedPayload(new Date("2028-01-01T12:00:00Z")),null);
+ const worker=readFileSync(new URL("../src/worker.mjs",import.meta.url),"utf8");
+ const client=readFileSync(new URL("../public/prayer-live.js",import.meta.url),"utf8");
+ assert.ok(worker.indexOf("const official=officialPublishedPayload()")<worker.indexOf("const upstream=await fetch(SOURCE_URL"));
+ assert.match(worker,/parseStatus:"official-published-timetable"/);
+ assert.match(client,/Official masjid timetable/);
+ assert.match(client,/at-towfiiq-prayer-payload-v2/);
+ assert.doesNotMatch(client,/data.jumuah\|\|"13:00"/);
 });
