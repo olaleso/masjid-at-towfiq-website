@@ -38,7 +38,7 @@ const DEC_2026_29_TO_31="0ba0bj0e20kh0kz0nn0o60qo0th0uu0ba0bj0e20kh0kz0no0o60qp0
 const ONE_DAY_WIDTH=30;
 const clock=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 function lookup(date){
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return null;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
  const [year,month,day]=date.split("-").map(Number);
  if(year===2027&&month>=1&&month<=12&&day>=1&&day<=MONTH_LENGTHS[month-1])
   return {segment:PUBLISHED_2027[month-1],offset:(day-1)*ONE_DAY_WIDTH,source:"official-printed-2027"};
