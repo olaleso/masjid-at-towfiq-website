@@ -1,3 +1,4 @@
+import {publishedPrayerTimetable,publishedPrayerCoverage} from "./published-prayer-timetable.mjs";
 // At-Towfiiq live MasjidBox parser, adapted from the uploaded Al-Hidaya route.
 const SOURCE_URL = "https://masjidbox.com/prayer-times/masjid-at-towfiiq";
 const ZONE="Europe/London";
@@ -77,6 +78,38 @@ export function buildPayload(state,now=new Date()) {
     nextPrayer:next?{name:next.name,time:next.jamaah}:null,
     sourceUrl:SOURCE_URL,verified:feed.verified===true
   };
+}
+// The committee's printed 2027 timetable is the primary schedule whenever
+// a date is covered. It is independent of MasjidBox availability and Cloudflare
+// outbound requests. Never calculate or borrow missing dates from another year.
+export function officialPublishedPayload(now=new Date()) {
+ const today=londonDate(now);
+ const published=publishedPrayerTimetable(today);
+ if(!published)return null;
+ const current=published.prayers;
+ const next=current.find(p=>p.jamaah&&minutes(p.jamaah)>londonMinutes(now));
+ const followingDay=publishedPrayerTimetable(following(today));
+ const nextPrayer=next?{name:next.name,time:next.jamaah}:
+  followingDay?{name:"Fajr tomorrow",time:followingDay.prayers[0].jamaah}:null;
+ // The latest mosque-provided screenshots show Friday Jumu'ah at 12:35,
+ // and the 2027 monthly sheets publish Dhuhr jamaah at 12:35 (GMT) or
+ // 13:35 (BST). Use the next printed Friday congregation for the Jumu'ah
+ // banner rather than an outdated hard-coded MasjidBox value.
+ const day=new Date(today+"T12:00:00Z");
+ const daysAhead=(5-day.getUTCDay()+7)%7;
+ day.setUTCDate(day.getUTCDate()+daysAhead);
+ const friday=publishedPrayerTimetable(day.toISOString().slice(0,10));
+ const jumuah=friday?.prayers.find(p=>p.name==="Dhuhr")?.jamaah||null;
+ return {
+  date:today,
+  displayDate:new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:ZONE}).format(now),
+  prayers:current,jumuah,nextPrayer,
+  sunrise:published.sunrise,
+  sourceFormat:published.sourceFormat,
+  sourceUrl:null,
+  verified:true,
+  notice:"Official Masjid At-Towfiiq published timetable; subject to committee changes."
+ };
 }
 // MasjidBox does not provide a public API. Its page has used several variants
 // of the encoded Redux assignment; accept those formats without assuming that
@@ -393,6 +426,17 @@ export default {
        incoming.pathname==="/api/public/prayer-times/diagnostics") {
       if(request.method!=="GET")return json({error:"Method not allowed"},405);
       const diagnostics=incoming.pathname.endsWith("/diagnostics");
+      const official=officialPublishedPayload();
+      if(official){
+        if(diagnostics)return json({
+         checkedAt:new Date().toISOString(),parseStatus:"official-published-timetable",
+         sourceFormat:official.sourceFormat,sourceDate:official.date,
+         prayersFound:official.prayers.filter(p=>p.jamaah).length,
+         source:"Masjid At-Towfiiq 2027 annual timetable and supplied Dec 2026 screenshots",
+         coverage:publishedPrayerCoverage(),upstreamStatus:null,upstreamUsed:false
+        },200,"no-store");
+        return json(official,200,"public, max-age=30, s-maxage=60");
+      }
       // Return only structural facts about the upstream response. Never send
       // raw HTML, tokens, cookies, scripts or any arbitrary page contents.
       const info={checkedAt:new Date().toISOString(),sourceUrl:SOURCE_URL,
