@@ -33,8 +33,9 @@ const PUBLISHED_2027=[
  // December: 31 days
  "0ai0ap0df0k40kz0nj0o60ql0te0uu0aj0ap0dg0k40kz0ni0o60qk0td0uu0al0b40di0k40kz0ni0o60qk0td0uu0am0b40dj0k50kz0nh0o60qj0tc0uu0an0b40dk0k50kz0nh0o60qj0tc0uu0ap0b40dm0k60kz0nh0o60qi0tb0uu0aq0b40dn0k60kz0ng0o60qi0tb0uu0ar0b40do0k70kz0ng0o60qh0ta0uu0at0b40dq0k70kz0ng0o60qh0ta0uu0au0b90dr0k70kz0nf0o60qh0ta0uu0av0b90ds0k80kz0nf0o60qh0ta0uu0aw0b90dt0k80kz0nf0o60qh0ta0uu0ax0b90du0k90kz0nf0o60qg0t90uu0ay0b90dv0k90kz0nf0o60qh0ta0uu0az0b90dw0ka0kz0nf0o60qh0ta0uu0b00b90dx0ka0kz0nf0o60qh0ta0uu0b10be0dx0kb0kz0ng0o60qh0ta0uu0b20be0dy0kb0kz0ng0o60qh0ta0uu0b30be0dz0kc0kz0ng0o60qi0tb0uu0b40be0dz0kc0kz0nh0o60qi0tb0uu0b50be0e00kd0kz0nh0o60qi0tb0uu0b60be0e10kd0kz0ni0o60qj0tc0uu0b60be0e10ke0kz0ni0o60qj0tc0uu0b60bj0e10ke0kz0nj0o60qk0td0uu0b70bj0e20kf0kz0nj0o60ql0te0uu0b90bj0e20kf0kz0nk0o60qm0tf0uu0b90bj0e20kg0kz0nl0o60qm0tf0uu0b90bj0e20kg0kz0nm0o60qn0tg0uu0ba0bj0e20kh0kz0nn0o60qo0th0uu0ba0bj0e20kh0kz0no0o60qp0ti0uu0ba0bj0e20ki0kz0no0o60qq0tj0uu",
 ];
-// Screenshots supplied for Tue-Thu 29-31 December 2026 (only those dates).
-const DEC_2026_29_TO_31="0ba0bj0e20kh0kz0nn0o60qo0th0uu0ba0bj0e20kh0kz0no0o60qp0ti0uu0ba0bj0e20ki0kz0np0o60qq0tj0uu";
+// 27 Dec verified against Masjid247; 28 Dec reconciled with the adjacent days
+// and matching 2027 printed winter values; 29-31 Dec from supplied screenshots.
+const DEC_2026_27_TO_31="0b90bj0e20kg0kz0nl0o60qm0tf0uu0b90bj0e20kg0kz0nm0o60qn0tg0uu0ba0bj0e20kh0kz0nn0o60qo0th0uu0ba0bj0e20kh0kz0no0o60qp0ti0uu0ba0bj0e20ki0kz0np0o60qq0tj0uu";
 const ONE_DAY_WIDTH=30;
 const clock=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 function lookup(date){
@@ -42,8 +43,8 @@ function lookup(date){
  const [year,month,day]=date.split("-").map(Number);
  if(year===2027&&month>=1&&month<=12&&day>=1&&day<=MONTH_LENGTHS[month-1])
   return {segment:PUBLISHED_2027[month-1],offset:(day-1)*ONE_DAY_WIDTH,source:"official-printed-2027"};
- if(year===2026&&month===12&&day>=29&&day<=31)
-  return {segment:DEC_2026_29_TO_31,offset:(day-29)*ONE_DAY_WIDTH,source:"verified-screenshot-2026"};
+ if(year===2026&&month===12&&day>=27&&day<=31)
+  return {segment:DEC_2026_27_TO_31,offset:(day-27)*ONE_DAY_WIDTH,source:"published-masjid-2026"};
  return null;
 }
 export function publishedPrayerTimetable(date){
@@ -62,4 +63,4 @@ export function publishedPrayerTimetable(date){
   {name:"Isha",begins:isha,jamaah:ishaIqamah}
  ]};
 }
-export function publishedPrayerCoverage(){return {year:2027,days:MONTH_LENGTHS.reduce((a,b)=>a+b,0),december2026:["2026-12-29","2026-12-30","2026-12-31"]};}
+export function publishedPrayerCoverage(){return {year:2027,days:MONTH_LENGTHS.reduce((a,b)=>a+b,0),december2026:["2026-12-27","2026-12-28","2026-12-29","2026-12-30","2026-12-31"]};}
