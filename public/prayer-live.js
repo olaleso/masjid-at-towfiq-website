@@ -32,7 +32,7 @@
    jumuah.textContent=data.jumuah||"—";
    const missing=prayers.filter(p=>!p.jamaah).length;
    displayDate.textContent=data.displayDate+
-    (data.sourceFormat?.startsWith("official-printed")?" · Official masjid timetable":data.sourceFormat==="verified-screenshot-2026"?" · Masjid published times":"")+
+    (data.sourceFormat?.startsWith("official-printed")?" · Official masjid timetable":data.sourceFormat==="published-masjid-2026"?" · Masjid published times":"")+
     (cached?" · Last verified today":missing?" · "+missing+" prayer"+(missing===1?"":"s")+" unavailable":"");
  }
  function render(list,next){
