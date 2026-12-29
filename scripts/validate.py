@@ -210,7 +210,7 @@ for removed in (
         problems.append("Removed homepage feature was reintroduced: " + removed)
 for required in ('id="home"', 'id="prayer-times"', 'id="videos"',
                  'id="services"', 'id="visit"', 'id="give"',
-                 'id="copyBankDetails"', 'class="site-footer"',
+                 'class="new-masjid-donate-cta"', 'class="site-footer"',
                  'class="footer-back-top"'):
     if required not in html:
         problems.append("Essential masjid content missing after cleanup: " + required)
@@ -239,16 +239,24 @@ if not (SITE / "services.css").is_file():
 if 'class="welcome-section' in html or 'class="services-section' in html:
     problems.append("Old community sections still present")
 
-if 'id="give"' not in html or 'id="copyBankDetails"' not in html:
-    problems.append("New masjid appeal and bank details missing")
-for bank_text in ["AT-TOWFIIQ ISLAMIC AND CULTURAL CHARITY", "40-12-25", "72268922"]:
-    if bank_text not in html:
-        problems.append(f"Bank transfer detail missing: {bank_text}")
+if 'id="give"' not in html or 'class="new-masjid-donate-cta"' not in html:
+    problems.append("New masjid project and SumUp donation action missing")
+if 'href="https://pay.sumup.com/r/s/Q6ZLJJLY"' not in html:
+    problems.append("Official SumUp project donation URL missing or changed")
+for old_bank_feature in ('id="copyBankDetails"', 'data-copy-bank=', 'id="bankCopyStatus"',
+                         'src="project.js"', 'DONATE BY BANK TRANSFER',
+                         'Copy all bank details', '72268922', '40-12-25'):
+    if old_bank_feature in html:
+        problems.append("Obsolete bank transfer UI must not remain: " + old_bank_feature)
+if 'target="_blank" rel="noopener noreferrer" aria-label="Donate to the new masjid project through SumUp (opens in a new tab)"' not in html:
+    problems.append("SumUp card payment link must open safely and describe external checkout")
+if 'We do not collect or store your card details on this website.' not in html:
+    problems.append("Payment handoff must explain card details are handled by SumUp")
 if "Continue to giving preview" in html or "id=\"donateAction\"" in html:
     problems.append("Obsolete donation preview must be removed")
 if 'src="assets/new-masjid-temperance-street.webp"' not in html:
     problems.append("Authentic new building photograph missing")
-for project_asset in ["project.css", "project.js", "assets/new-masjid-temperance-street.webp"]:
+for project_asset in ["project.css", "assets/new-masjid-temperance-street.webp"]:
     if not (SITE / project_asset).is_file():
         problems.append("New masjid project asset missing: "+project_asset)
 
