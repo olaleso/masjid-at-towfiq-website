@@ -66,8 +66,6 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="masjidbox.css">
   <link rel="stylesheet" href="videos.css">
-  <link rel="stylesheet" href="gallery.css">
-  <link rel="stylesheet" href="community.css">
   <link rel="stylesheet" href="services.css">
   <link rel="stylesheet" href="project.css">
 </head>
@@ -89,8 +87,6 @@
         <a href="#home" class="nav-link active">Home</a>
         <a href="#prayer-times" class="nav-link">Prayer times</a>
         <a href="#videos" class="nav-link">Lectures &amp; khutbahs</a>
-        <a href="#gallery" class="nav-link">Gallery</a>
-        <a href="#whatson" class="nav-link">What's on</a>
         <details class="nav-services">
           <summary class="nav-link nav-services-trigger" data-nav="#services">Services <span class="nav-services-chevron" aria-hidden="true"></span></summary>
           <div class="nav-services-menu" aria-label="Masjid services">
@@ -109,7 +105,7 @@
       <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button>
     </div>
     <nav class="mobile-nav" id="mobileMenu" aria-label="Mobile navigation" hidden>
-      <a href="#home">Home</a><a href="#prayer-times">Prayer times</a><a href="#videos">Videos</a><a href="#gallery">Gallery</a><a href="#whatson">What's on</a><details class="mobile-services">
+      <a href="#home">Home</a><a href="#prayer-times">Prayer times</a><a href="#videos">Videos</a><details class="mobile-services">
         <summary>Services <span aria-hidden="true">⌄</span></summary>
         <div class="mobile-services-items">
           <a href="#service-nikah">Marriage (Nikah) service</a>
@@ -168,29 +164,6 @@
     </section>
 
 
-
-    <section class="masjid-gallery-section section-space" id="gallery" aria-labelledby="masjidGalleryHeading">
-      <div class="site-shell">
-        <div class="masjid-gallery-intro">
-          <div>
-            <p class="masjid-gallery-eyebrow">OUR MASJID · IN PICTURES</p>
-            <h2 id="masjidGalleryHeading">Life at <em>Masjid At-Towfiq.</em></h2>
-          </div>
-          <p>Discover our prayer hall, welcoming spaces and everyday moments of worship and community through authentic photographs shared by the masjid.</p>
-        </div>
-        <div class="masjid-gallery-grid" id="masjidGallery" aria-live="polite">
-          <p class="masjid-gallery-empty">Photographs of our masjid will appear here as they are approved for publication.</p>
-        </div>
-        <p class="masjid-gallery-footnote">Original photographs · Respecting the privacy of our worshippers.</p>
-      </div>
-    </section>
-    <dialog id="masjidGalleryDialog" class="masjid-gallery-dialog" aria-labelledby="masjidGalleryDialogTitle">
-      <div class="masjid-gallery-dialog-inner">
-        <button type="button" class="masjid-gallery-dialog-close" id="masjidGalleryClose" aria-label="Close photograph">×</button>
-        <img id="masjidGalleryDialogImage" alt="">
-        <div class="masjid-gallery-dialog-caption"><h3 id="masjidGalleryDialogTitle">Masjid At-Towfiq</h3><p id="masjidGalleryDialogDescription"></p></div>
-      </div>
-    </dialog>
 
     <section class="masjid-videos-section" id="videos" aria-labelledby="masjidVideosHeading">
       <span id="learning" class="legacy-link-anchor" aria-hidden="true"></span>
@@ -279,24 +252,6 @@
       </div>
     </section>
 
-    <section class="programmes-section section-space" id="whatson">
-      <div class="site-shell">
-        <div class="section-heading programme-heading reveal"><div><div class="section-kicker">03 / WHAT'S HAPPENING</div><h2>Gather. Reflect.<br><em>Grow together.</em></h2></div><div class="programme-description"><p>A considered space for gatherings, learning and announcements — updated by the masjid team when activities are confirmed.</p><span class="programme-disclaimer">The cards below show proposed content categories, not scheduled events.</span></div></div>
-        <div class="programme-grid">
-          <article class="programme-card reveal"><div class="programme-visual visual-jummah"><div class="programme-big-letter" lang="ar">الجمعة</div><span>WORSHIP</span></div><div class="programme-body"><div class="programme-category">FRIDAY AT THE MASJID</div><h3>Jumu’ah & the khutbah</h3><p>Make space in your Friday for reflection, remembrance and congregation.</p><button type="button" class="text-cta" data-event="jumuah">Explore Jumu’ah <span>↗</span></button></div></article>
-          <article class="programme-card reveal"><div class="programme-visual visual-knowledge"><div class="programme-big-letter" lang="ar">تدبُّر</div><span>KNOWLEDGE</span></div><div class="programme-body"><div class="programme-category">REFLECTION & LEARNING</div><h3>Talks & reminders</h3><p>Beneficial reminders and shared learning for our spiritual development.</p><button type="button" class="text-cta" data-event="talks">Explore learning <span>↗</span></button></div></article>
-          <article class="programme-card reveal"><div class="programme-visual visual-together"><div class="programme-big-letter" lang="ar">جماعة</div><span>COMMUNITY</span></div><div class="programme-body"><div class="programme-category">COMING TOGETHER</div><h3>Community gatherings</h3><p>Opportunities to connect through Ramadan, Eid and shared community moments.</p><button type="button" class="text-cta" data-event="gatherings">Explore gatherings <span>↗</span></button></div></article>
-        </div>
-        <p class="project-announcement"><strong>Our new masjid project:</strong> Alhamdulillah, a property has been secured on Temperance Street. <a href="#give">Read the update and support the appeal ↗</a></p>
-        <div class="news-strip reveal"><span class="news-pill">MASJID ANNOUNCEMENTS</span><div><strong>A clear home for important updates.</strong><span>Jumu’ah changes, Eid notices, events and appeals will appear here when published.</span></div><button type="button" id="alertsAction">Get updates <span>↗</span></button></div>
-      </div>
-    </section>
-
-    <section class="verse-section">
-      <div class="verse-pattern" aria-hidden="true"></div>
-      <div class="site-shell verse-inner reveal"><div class="verse-kicker">A MOMENT OF REFLECTION <span>✧</span> التَّذْكِير</div><div class="verse-arabic" lang="ar" dir="rtl">أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ</div><h2>“Surely in the remembrance of Allah<br>do hearts find comfort.”</h2><span class="verse-ref">THE QUR’AN <span>·</span> SURAH AR-RA'D 13:28</span></div>
-    </section>
-
     <section class="visit-section section-space" id="visit">
       <div class="site-shell visit-grid">
         <div class="visit-left reveal"><div class="section-kicker">04 / COME AS YOU ARE</div><h2>Your mosque<br><em>in Bolton.</em></h2><p>Find Masjid At-Towfiq at 24 Punch Street, Bolton BL3 5BJ. Join us for prayer and Jumu’ah, or get in touch about Islamic talks and community activities. Whether you are a regular worshipper or visiting for the first time, you are welcome.</p><div class="visit-detail"><span class="visit-detail-icon">⌖</span><div><small>FIND US</small><strong>24 Punch Street<br>Bolton, BL3 5BJ</strong></div></div><div class="visit-detail"><span class="visit-detail-icon">✉</span><div><small>GET IN TOUCH</small><span class="visit-email">attowfiiqmasjid@hotmail.com</span><a href="/contact/">Send an enquiry ↗</a><a href="tel:+447908009580">07908 009580</a></div></div><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=24%20Punch%20Street%20Bolton%20BL3%205BJ" class="button button-dark">Get directions <span>↗</span></a></div>
@@ -381,11 +336,8 @@
       </div>
     </section>
 
-    <section class="closing-section"><div class="site-shell closing-inner"><span lang="ar" class="closing-arabic">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ</span><h2>May peace be upon you.</h2><p>And may this always be a place where hearts come together.</p><a href="#top" class="back-top">BACK TO TOP ↑</a></div></section>
   </main>
-  <footer class="site-footer"><div class="site-shell footer-top"><div class="footer-brand"><img src="assets/at-towfiiq-official-logo.svg" alt="At-Towfiq emblem"><div><strong>MASJID AT-TOWFIQ</strong><span>A home for prayer. A heart for Bolton.</span></div></div><div class="footer-links"><div><h4>EXPLORE</h4><a href="#home">Home</a><a href="#prayer-times">Prayer timetable</a><a href="#videos">Lectures &amp; khutbahs</a><a href="#gallery">Gallery</a><a href="#whatson">What's on</a><a href="#services">Services</a></div><div><h4>GET INVOLVED</h4><a href="#give">New masjid appeal</a><a href="#visit">Visit us</a><a href="/contact/">Contact us</a><a href="/contact/?topic=volunteering">Volunteer enquiry</a><a href="https://madrasah.attowfiqmasjid.org/">Madrasah website ↗</a></div><div><h4>FIND US</h4><p>24 Punch Street<br>Bolton, BL3 5BJ</p><a href="tel:+447908009580">07908 009580</a><a href="/contact/">Contact us</a></div></div></div><div class="site-shell footer-bottom"><span>© <span id="currentYear">2026</span> Masjid At-Towfiq</span><span>Registered charity no. 1147347 · Legal name: At-Towfiiq Islamic and Cultural Charity</span><span class="footer-credit">Concept photography: <a href="https://unsplash.com/fr/photos/interieur-de-la-mosquee-sMB8l9j1PQ8" target="_blank" rel="noopener">Rumman Amin / Cambridge Mosque</a>. Illustration in CSS/SVG, no AI-generated imagery.</span></div></footer>
-  <div class="modal-backdrop" id="modalBackdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><div class="modal-ornament" aria-hidden="true">✦</div><button class="modal-close" type="button" id="modalClose" aria-label="Close dialog">×</button><div class="modal-kicker" id="modalKicker">MASJID AT-TOWFIQ</div><h2 id="modalTitle">More information</h2><div class="modal-content" id="modalContent"></div><button class="button button-dark modal-dismiss" type="button" id="modalDismiss">Understood <span>↗</span></button></div></div>
-
+  <footer class="site-footer"><div class="site-shell footer-top"><div class="footer-brand"><img src="assets/at-towfiiq-official-logo.svg" alt="At-Towfiq emblem"><div><strong>MASJID AT-TOWFIQ</strong><span>A home for prayer. A heart for Bolton.</span></div></div><div class="footer-links"><div><h4>EXPLORE</h4><a href="#home">Home</a><a href="#prayer-times">Prayer timetable</a><a href="#videos">Lectures &amp; khutbahs</a><a href="#services">Services</a></div><div><h4>GET INVOLVED</h4><a href="#give">New masjid appeal</a><a href="#visit">Visit us</a><a href="/contact/">Contact us</a><a href="/contact/?topic=volunteering">Volunteer enquiry</a><a href="https://madrasah.attowfiqmasjid.org/">Madrasah website ↗</a></div><div><h4>FIND US</h4><p>24 Punch Street<br>Bolton, BL3 5BJ</p><a href="tel:+447908009580">07908 009580</a><a href="/contact/">Contact us</a></div></div></div><div class="site-shell footer-bottom"><span>© <span id="currentYear">2026</span> Masjid At-Towfiq</span><span>Registered charity no. 1147347 · Legal name: At-Towfiiq Islamic and Cultural Charity</span><a href="#top" class="footer-back-top">Back to top ↑</a><span class="footer-credit">Concept photography: <a href="https://unsplash.com/fr/photos/interieur-de-la-mosquee-sMB8l9j1PQ8" target="_blank" rel="noopener">Rumman Amin / Cambridge Mosque</a>. Illustration in CSS/SVG, no AI-generated imagery.</span></div></footer>
   <dialog class="masjid-video-dialog" id="masjidVideoDialog" aria-labelledby="masjidVideoDialogTitle">
     <div class="masjid-video-dialog-head"><h2 id="masjidVideoDialogTitle">Masjid At-Towfiiq video</h2><button type="button" id="masjidVideoClose" aria-label="Close video">×</button></div>
     <div class="masjid-video-frame-wrap"><iframe id="masjidVideoFrame" title="YouTube video player" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
@@ -393,8 +345,6 @@
   <script src="script.js"></script>
   <script src="prayer-live.js" defer></script>
   <script src="videos.js" defer></script>
-  <script src="gallery.js" defer></script>
-  <script src="community.js" defer></script>
   <dialog id="newMasjidPhotoDialog" class="new-masjid-photo-dialog" aria-labelledby="newMasjidPhotoDialogTitle">
     <div class="new-masjid-photo-dialog-head"><h2 id="newMasjidPhotoDialogTitle">New masjid property · Bolton</h2>
       <button type="button" id="newMasjidPhotoClose" aria-label="Close photograph">×</button></div>
