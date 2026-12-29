@@ -194,6 +194,35 @@ if "Response.redirect(\"https://madrasah.attowfiqmasjid.org\"" not in (SITE.pare
 html = (SITE / "index.html").read_text(encoding="utf-8")
 if "WEBSITE CONCEPT PREVIEW" in html:
     problems.append("Concept-preview banner must be removed")
+# Homepage has been intentionally streamlined to the core masjid journey.
+# Avoid dead section links, obsolete scripts and resurfacing of the four
+# removed screenshot sections while preserving prayer, services and appeals.
+for removed in (
+    'class="masjid-gallery-section"', 'id="masjidGalleryDialog"',
+    'class="programmes-section', 'id="whatson"',
+    'class="verse-section"', 'class="closing-section"',
+    'href="#gallery"', 'href="#whatson"',
+    'src="gallery.js"', 'src="community.js"',
+    'href="gallery.css"', 'href="community.css"',
+    'id="modalBackdrop"',
+):
+    if removed in html:
+        problems.append("Removed homepage feature was reintroduced: " + removed)
+for required in ('id="home"', 'id="prayer-times"', 'id="videos"',
+                 'id="services"', 'id="visit"', 'id="give"',
+                 'id="copyBankDetails"', 'class="site-footer"',
+                 'class="footer-back-top"'):
+    if required not in html:
+        problems.append("Essential masjid content missing after cleanup: " + required)
+script = (SITE / "script.js").read_text(encoding="utf-8")
+for obsolete in ('alertsAction', 'data-event', 'modalBackdrop',
+                 "'gallery'", "'whatson'"):
+    if obsolete in script:
+        problems.append("Dead homepage script handler remains: " + obsolete)
+for obsolete_asset in ("gallery.js", "gallery.css", "community.js", "community.css"):
+    if (SITE / obsolete_asset).exists():
+        problems.append("Removed homepage asset still in published bundle: " + obsolete_asset)
+
 if "https://masjidbox.com/prayer-times/masjid-at-towfiiq" not in html or 'id="prayerDockToggle"' not in html or 'id="prayerDockRows"' not in html:
     problems.append("Native At-Towfiiq prayer dock missing")
 if 'id="masjidVideosGrid"' not in html or 'id="masjidVideoDialog"' not in html or 'id="videos"' not in html:
