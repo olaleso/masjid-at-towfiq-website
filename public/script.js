@@ -31,46 +31,6 @@
   });
   document.querySelectorAll('.nav-services-menu a').forEach(a => a.addEventListener('click', () => {desktopServices.open = false;}));
   document.querySelectorAll('.mobile-services-items a').forEach(a => a.addEventListener('click', () => {if(mobileServices)mobileServices.open = false;}));
-  document.addEventListener('keydown', e => {if(e.key === 'Escape') closeModal();});
-
-  const backdrop = $('#modalBackdrop'), modal = backdrop.querySelector('.modal');
-  let lastFocus = null;
-  function openModal(kicker, title, body){
-    lastFocus = document.activeElement;
-    $('#modalKicker').textContent = kicker;
-    $('#modalTitle').textContent = title;
-    $('#modalContent').innerHTML = body;
-    backdrop.hidden = false;
-    document.body.classList.add('modal-open');
-    modal.focus();
-  }
-  function closeModal(){
-    if(backdrop.hidden) return;
-    backdrop.hidden = true;
-    document.body.classList.remove('modal-open');
-    if(lastFocus && lastFocus.focus) lastFocus.focus();
-  }
-  $('#modalClose').addEventListener('click',closeModal);
-  $('#modalDismiss').addEventListener('click',closeModal);
-  backdrop.addEventListener('click',e=>{if(e.target === backdrop) closeModal();});
-  // Prevent focus from leaving the modal while open.
-  backdrop.addEventListener('keydown',e=>{
-    if(e.key !== 'Tab') return;
-    const focusable = [...backdrop.querySelectorAll('button:not([disabled]),a[href],input:not([disabled])')].filter(el=>el.offsetParent!==null);
-    if(!focusable.length) return;
-    const first=focusable[0],last=focusable[focusable.length-1];
-    if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
-    else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
-  });
-
-  const eventInfo={
-    jumuah:['FRIDAY WORSHIP','Jumu’ah at At-Towfiq','<p>This page will show the verified Jumu’ah congregation time(s), khutbah language, accessibility guidance and any special Friday announcements.</p><p>Until the masjid provides confirmed information, no Friday service time has been advertised in this preview.</p>'],
-    talks:['LEARNING AT THE MASJID','Knowledge & reflection','<p>A future hub for confirmed talks, Qur’an reflections, beneficial reminders and recordings from verified speakers, with topic filters and event registration where appropriate.</p><p>This card is a sample of the proposed programme categories, not an advertised event.</p>'],
-    gatherings:['TOGETHER IN COMMUNITY','Our community gatherings','<p>Here the masjid can share authentic updates about Ramadan iftars, Eid celebrations, youth and elder initiatives, volunteering and wider community activities.</p><p>When an event is confirmed it will show its actual date, venue, availability and organiser contact.</p>']
-  };
-  $$('[data-event]').forEach(b=>b.addEventListener('click',()=>{const c=eventInfo[b.dataset.event];openModal(...c);}));
-  $('#alertsAction').addEventListener('click',()=>openModal('COMMUNITY COMMUNICATIONS','Masjid announcements',
-    '<p>The proposed live website includes a subscribe-by-email option for Jumu’ah notices, Ramadan and Eid updates, event announcements and community reminders.</p><p>To respect privacy, subscriptions will be added only after the masjid selects a mailing provider, publishes a privacy notice and enables verified consent. <strong>No subscription is collected by this demonstration.</strong></p>'));
 
   // Scroll-based appearance. Accessible fallback for browsers without IntersectionObserver.
   if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -79,7 +39,7 @@
     },{threshold:.07,rootMargin:'0px 0px 30px 0px'});
     $$('.reveal').forEach(el=>observer.observe(el));
   } else $$('.reveal').forEach(el=>el.classList.add('visible'));
-  const sections=['home','prayer-times','videos','gallery','services','whatson','visit'];
+  const sections=['home','prayer-times','videos','services','visit','give'];
   const navLinks=$$('.desktop-nav .nav-link');
   function updateActive(){
     let current='home';
