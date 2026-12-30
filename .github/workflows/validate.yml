@@ -10,8 +10,10 @@ jobs:
       - name: Check HTML assets and preview safeguards
         run: python3 scripts/validate.py
       - name: Check JavaScript syntax
-        run: node --check public/contact/contact.js && node --check public/madrasah/application.js && node --check public/project-gallery.js && node --check public/script.js && node --check public/prayer-live.js && node --check src/worker.mjs && node --check public/madrasah/application.js && node --check public/madrasah/site.js
+        run: node --check public/contact/contact.js && node --check public/madrasah/application.js && node --check public/project-gallery.js && node --check public/hero-photo.js && node --check public/script.js && node --check public/prayer-live.js && node --check src/worker.mjs && node --check public/madrasah/application.js && node --check public/madrasah/site.js
       - name: Test MasjidBox prayer feed
         run: node --test tests/prayer-feed.test.mjs
       - name: Test secure SumUp card donation handoff
         run: node --test tests/donation-link.test.mjs
+      - name: Test authentic prayer-hall hero restoration
+        run: node --test tests/hero-photo.test.mjs
