@@ -223,6 +223,22 @@ for obsolete_asset in ("gallery.js", "gallery.css", "community.js", "community.c
     if (SITE / obsolete_asset).exists():
         problems.append("Removed homepage asset still in published bundle: " + obsolete_asset)
 
+# The real prayer hall photo is populated independently of the removed Gallery.
+# Preserve both the approved-photo API loader and the original image treatment.
+if 'src="hero-photo.js" defer' not in html:
+    problems.append("Approved prayer-hall hero photo loader missing")
+if not (SITE / "hero-photo.js").is_file():
+    problems.append("Independent hero photo JavaScript is missing")
+else:
+    photo_loader = (SITE / "hero-photo.js").read_text(encoding="utf-8")
+    if "/api/public/gallery" not in photo_loader or "hero--real-photo" not in photo_loader:
+        problems.append("Hero loader does not restore the published masjid prayer-hall photograph")
+    if "masjidGallery" in photo_loader:
+        problems.append("Hero loader must not require the removed Gallery section")
+site_styles = (SITE / "styles.css").read_text(encoding="utf-8")
+if ".hero.hero--real-photo .hero-photography" not in site_styles:
+    problems.append("Real mosque hero photograph styling is missing")
+
 if "https://masjidbox.com/prayer-times/masjid-at-towfiiq" not in html or 'id="prayerDockToggle"' not in html or 'id="prayerDockRows"' not in html:
     problems.append("Native At-Towfiiq prayer dock missing")
 if 'id="masjidVideosGrid"' not in html or 'id="masjidVideoDialog"' not in html or 'id="videos"' not in html:
