@@ -88,5 +88,5 @@ test('real-photo CSS makes image visible and suppresses illustration with mobile
   assert.match(styles,/\.hero\.hero--real-photo \.hero-geometry\{opacity:\.08\}/);
   assert.match(styles,/@media\(max-width:800px\)[\s\S]*?\.hero\.hero--real-photo \.hero-photography/);
   assert.match(script,/\/api\/public\/gallery/);
-  assert.match(script,/photo\/'\s*\+\s*encodeURIComponent/);
+  assert.match(script,/const url = baseUrl \+ encodeURIComponent\(id\)/);
 });
